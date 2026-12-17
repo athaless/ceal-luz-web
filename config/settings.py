@@ -1,3 +1,4 @@
+import mimetypes
 import os
 from pathlib import Path
 
@@ -43,6 +44,10 @@ LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"
 USE_I18N = True
 USE_TZ = True
+# Windows may register .css as application/x-css, which browsers reject.
+# Override the process-local MIME mappings used by Django's static file server.
+mimetypes.add_type("text/css", ".css", strict=True)
+mimetypes.add_type("text/javascript", ".js", strict=True)
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
