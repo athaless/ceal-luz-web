@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Acesso restrito{% endblock %}
+{% block content %}<section class="panel"><h1>Acesso restrito</h1><p class="muted">Sua conta não possui permissão para acessar este recurso.</p><p style="margin-top:20px"><a class="button" href="{% url 'home' %}">Voltar à página inicial</a></p></section>{% endblock %}
