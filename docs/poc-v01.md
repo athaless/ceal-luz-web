@@ -8,6 +8,8 @@ registrada em arquitetura.md; as decisões específicas abaixo complementam a pr
 - Atividade é o tipo de trabalho; Grupo é sua organização em dia, horário e modalidade.
 - Participação liga Pessoa e Grupo com tipo (IDE ou trabalhador), função e datas.
   IDE é um tipo de participação, não uma segunda pessoa nem uma permissão.
+  IDE só pode ter função Atendido; Trabalhador pode exercer qualquer função cadastrada,
+  inclusive Atendido (por exemplo, dirigente em Saúde e atendido em Reiki).
 - Uma pessoa pode acumular funções em um grupo e participar de vários grupos.
   A mesma combinação pessoa/grupo/tipo/função não pode ter dois vínculos abertos.
   Data de saída encerra um vínculo; não pode anteceder a entrada.

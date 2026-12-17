@@ -96,7 +96,10 @@ class Participacao(models.Model):
     pessoa = models.ForeignKey(Pessoa, on_delete=models.PROTECT, related_name="participacoes")
     grupo = models.ForeignKey(Grupo, on_delete=models.PROTECT, related_name="participacoes")
     tipo = models.CharField(max_length=12, choices=Tipo.choices)
-    funcao = models.CharField("função", max_length=16, choices=Funcao.choices)
+    funcao = models.CharField(
+        "função", max_length=16, choices=Funcao.choices,
+        help_text="IDE: somente Atendido. Trabalhador: qualquer função, inclusive Atendido.",
+    )
     entrada = models.DateField("data de entrada")
     saida = models.DateField("data de saída", null=True, blank=True)
 
@@ -106,7 +109,7 @@ class Participacao(models.Model):
         ordering = ["-entrada", "pk"]
         constraints = [
             models.CheckConstraint(condition=Q(tipo="ide", funcao="atendido") | Q(
-                tipo="trabalhador", funcao__in=["dirigente", "facilitador", "operador",
+                tipo="trabalhador", funcao__in=["atendido", "dirigente", "facilitador", "operador",
                                                 "palestrante", "trabalhador", "coordenador"]),
                 name="participacao_tipo_funcao"),
             models.CheckConstraint(condition=Q(saida__isnull=True) | Q(saida__gte=models.F("entrada")),
@@ -119,8 +122,6 @@ class Participacao(models.Model):
         super().clean()
         if self.tipo == self.Tipo.IDE and self.funcao != self.Funcao.ATENDIDO:
             raise ValidationError({"funcao": "IDE deve ter a função Atendido."})
-        if self.tipo == self.Tipo.TRABALHADOR and self.funcao == self.Funcao.ATENDIDO:
-            raise ValidationError({"funcao": "Trabalhador deve ter uma função de trabalho."})
         if self.saida and self.entrada and self.saida < self.entrada:
             raise ValidationError({"saida": "A saída não pode ser anterior à entrada."})
 

@@ -33,7 +33,8 @@ A base SQLite, o ambiente virtual e segredos não devem ser versionados.
 1. Entrar com o superusuário, abrir o dashboard e consultar os cinco cadastros.
 2. Cadastrar uma Pessoa e criar seu vínculo administrativo de Sócio.
 3. Cadastrar uma Atividade e um ou mais Grupos; cada grupo pertence à atividade.
-4. Registrar a Pessoa como IDE em um grupo e como trabalhador em outro.
+4. Registrar a Pessoa como IDE (somente função Atendido) ou Trabalhador (qualquer função,
+   inclusive Atendido). Exemplo: Trabalhador/Dirigente em Saúde e Trabalhador/Atendido em Reiki.
 5. Pesquisar, filtrar e alterar os cadastros no Django Admin.
 6. Encerrar um vínculo preenchendo a data de saída. O histórico permanece.
 7. Criar um usuário comum no Admin e vinculá-lo a uma Pessoa (campo Conta de acesso);

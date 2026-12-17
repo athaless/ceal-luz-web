@@ -143,3 +143,45 @@ class POCTests(TestCase):
             p.full_clean()
         with self.assertRaises(IntegrityError), transaction.atomic():
             p.save()
+
+    def test_trabalhador_pode_ser_atendido_em_outro_grupo(self):
+        reiki = Atividade.objects.create(codigo="REIKI", nome="Reiki")
+        grupo = Grupo.objects.create(atividade=reiki, nome="REIKI-TESTE", dia_semana=3)
+        self.client.force_login(self.admin)
+        resposta = self.client.post(reverse("admin:gestao_participacao_add"), {
+            "pessoa": self.pessoa.pk, "grupo": grupo.pk, "tipo": "trabalhador",
+            "funcao": "atendido", "entrada": "16/12/2026",
+        })
+        self.assertEqual(resposta.status_code, 302)
+        p = Participacao.objects.get(pessoa=self.pessoa, grupo=grupo, tipo="trabalhador")
+        p.full_clean()
+        self.assertEqual(p.funcao, "atendido")
+        self.assertTrue(self.pessoa.participacoes.filter(tipo="trabalhador", funcao="operador").exists())
+
+    def test_todas_funcoes_trabalhador_e_somente_atendido_ide(self):
+        for funcao in Participacao.Funcao.values:
+            with self.subTest(funcao=funcao):
+                p = Participacao(pessoa=self.outra, grupo=self.grupo2, tipo="trabalhador",
+                                 funcao=funcao, entrada=date(2026, 1, 1))
+                p.full_clean()
+                p.save()
+                ide = Participacao(pessoa=self.outra, grupo=self.grupo2, tipo="ide",
+                                    funcao=funcao, entrada=date(2026, 1, 1))
+                if funcao == "atendido":
+                    ide.full_clean()
+                    ide.save()
+                else:
+                    with self.assertRaises(ValidationError):
+                        ide.full_clean()
+                    with self.assertRaises(IntegrityError), transaction.atomic():
+                        ide.save()
+
+    def test_admin_rejeita_ide_com_funcao_de_trabalho(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("admin:gestao_participacao_add"), {
+            "pessoa": self.pessoa.pk, "grupo": self.grupo2.pk, "tipo": "ide",
+            "funcao": "dirigente", "entrada": "16/12/2026",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "IDE deve ter a função Atendido.")
+        self.assertFalse(Participacao.objects.filter(pessoa=self.pessoa, grupo=self.grupo2, tipo="ide").exists())
