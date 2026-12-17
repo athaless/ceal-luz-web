@@ -185,3 +185,100 @@ class POCTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "IDE deve ter a função Atendido.")
         self.assertFalse(Participacao.objects.filter(pessoa=self.pessoa, grupo=self.grupo2, tipo="ide").exists())
+
+    def test_portal_dashboard_e_menu_por_perfil(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("home"))
+        for slug in ("pessoas", "socios", "atividades", "grupos", "participacoes"):
+            self.assertContains(response, reverse("module_list", args=[slug]))
+        self.client.force_login(self.tesouraria)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, reverse("module_list", args=["socios"]))
+        self.assertNotContains(response, reverse("module_list", args=["participacoes"]))
+        self.assertNotContains(response, reverse("module_list", args=["grupos"]))
+
+    def test_portal_usuario_comum_e_anonimo(self):
+        url = reverse("module_list", args=["pessoas"])
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.comum)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.get(reverse("module_detail", args=["pessoas", self.pessoa.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("module_add", args=["pessoas"]), {"nome": "Invasão"}).status_code, 403)
+
+    def test_portal_pessoa_crud_sem_elevar_privilegios(self):
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["pessoas"])
+        self.assertNotContains(self.client.get(url), 'name="usuario"')
+        result = self.client.post(url, {"nome": "Portal Teste", "ativo": "on", "usuario": self.comum.pk})
+        self.assertEqual(result.status_code, 302)
+        p = Pessoa.objects.get(nome="Portal Teste")
+        self.assertIsNone(p.usuario)
+        self.assertContains(self.client.get(reverse("module_detail", args=["pessoas", p.pk])), "Portal Teste")
+        edit = reverse("module_edit", args=["pessoas", p.pk])
+        self.assertEqual(self.client.post(edit, {"nome": "Portal Editado", "ativo": "on"}).status_code, 302)
+        p.refresh_from_db()
+        self.assertEqual(p.nome, "Portal Editado")
+        delete = reverse("module_delete", args=["pessoas", p.pk])
+        self.assertEqual(self.client.get(delete).status_code, 200)
+        self.assertTrue(Pessoa.objects.filter(pk=p.pk).exists())
+        self.assertEqual(self.client.post(delete).status_code, 302)
+        self.assertFalse(Pessoa.objects.filter(pk=p.pk).exists())
+
+    def test_portal_cadastra_todos_modulos_e_roster(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse("module_add", args=["pessoas"]),
+                         {"nome": "Visitante Fictício", "ativo": "on"}).status_code, 302)
+        p = Pessoa.objects.get(nome="Visitante Fictício")
+        self.assertEqual(self.client.post(reverse("module_add", args=["socios"]),
+                         {"pessoa": p.pk, "matricula": "PORTAL", "ingresso": "2026-01-01",
+                          "ativo": "on"}).status_code, 302)
+        self.assertEqual(self.client.post(reverse("module_add", args=["atividades"]),
+                         {"codigo": "REIKI", "nome": "Reiki", "ativo": "on"}).status_code, 302)
+        a = Atividade.objects.get(codigo="REIKI")
+        self.assertEqual(self.client.post(reverse("module_add", args=["grupos"]),
+                         {"atividade": a.pk, "nome": "REIKI-TESTE", "dia_semana": 1,
+                          "horario": "21:00", "modalidade": "presencial", "ativo": "on"}).status_code, 302)
+        g = Grupo.objects.get(nome="REIKI-TESTE")
+        url = reverse("module_add", args=["participacoes"])
+        data = {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador", "funcao": "atendido",
+                "entrada": "2026-01-01"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        response = self.client.get(reverse("module_detail", args=["grupos", g.pk]))
+        self.assertContains(response, "Visitante Fictício")
+        self.assertContains(response, "Atendido")
+        invalid = {**data, "tipo": "ide", "funcao": "dirigente"}
+        self.assertContains(self.client.post(url, invalid), "IDE deve ter a função Atendido.")
+
+    def test_portal_permissoes_escrita_e_protecao_fk(self):
+        self.client.force_login(self.secretaria)
+        self.assertEqual(self.client.post(reverse("module_delete", args=["pessoas", self.pessoa.pk])).status_code, 403)
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.post(reverse("module_edit", args=["pessoas", self.pessoa.pk]),
+                                         {"nome": "Alterado"}).status_code, 403)
+        self.client.force_login(self.tesouraria)
+        self.assertEqual(self.client.get(reverse("module_detail", args=["participacoes", self.part.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("module_add", args=["socios"])).status_code, 200)
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("module_delete", args=["pessoas", self.pessoa.pk]), follow=True)
+        self.assertContains(response, "não pode ser excluído")
+        self.assertTrue(Pessoa.objects.filter(pk=self.pessoa.pk).exists())
+
+    def test_portal_busca_filtros_e_paginacao(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("module_list", args=["participacoes"]), {"q": "Outro Grupo", "tipo": "trabalhador"})
+        self.assertEqual(response.context["page_obj"].paginator.count, 1)
+        self.assertContains(response, "Operador de TI")
+        self.assertNotContains(response, "Pessoa reservada")
+        Pessoa.objects.bulk_create([Pessoa(nome=f"Fictícia {i:02}") for i in range(25)])
+        response = self.client.get(reverse("module_list", args=["pessoas"]), {"q": "Fictícia", "page": 2})
+        self.assertEqual(response.context["page_obj"].paginator.count, 25)
+        self.assertEqual(len(response.context["rows"]), 5)
+
+    def test_portal_csrf_e_metodos(self):
+        from django.test import Client
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        response = client.post(reverse("module_add", args=["pessoas"]), {"nome": "Sem token"})
+        self.assertEqual(response.status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.put(reverse("module_delete", args=["pessoas", self.pessoa.pk])).status_code, 405)

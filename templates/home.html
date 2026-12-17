@@ -1,27 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Painel inicial{% endblock %}
 {% block content %}
+<div class="page-heading"><div><h1>Visão geral</h1><p>Bem-vindo, {{ user.get_short_name|default:user.username }}. {% if user.is_superuser %}Superadministrador{% else %}{% for perfil in perfis %}{{ perfil }}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</p></div></div>
+{% if cards %}<section aria-label="Indicadores do centro" class="metrics">
+{% for card in cards %}<a class="metric" href="{{ card.url }}"><div class="metric-top"><span>{{ card.title }}</span>{% include "gestao/icon.html" with icon=card.icon %}</div><strong>{{ card.count }}</strong><span class="metric-action">Consultar cadastro <span>→</span></span></a>{% endfor %}
+</section>{% endif %}
+{% if grupos %}
 <section class="panel">
-  <div class="eyebrow">PAINEL INICIAL · POC 0.1</div>
-  <h1>Olá, {{ user.get_short_name|default:user.username }}!</h1>
-  <p class="muted">{% if user.is_superuser %}Superadministrador{% else %}{% for perfil in perfis %}{{ perfil }}{% if not forloop.last %} · {% endif %}{% empty %}Usuário{% endfor %}{% endif %}</p>
-  {% if cards %}
-    <h2>Gestão do centro</h2>
-    <div class="cards">
-      {% for card in cards %}
-      <a class="tile" href="{{ card.url }}"><span>{{ card.title }}</span><strong class="number">{{ card.count }}</strong><span class="tile-link">Abrir cadastro →</span></a>
-      {% endfor %}
-    </div>
-  {% endif %}
-  {% if user.is_superuser %}<a class="button" href="{% url 'admin:auth_user_changelist' %}">Gerenciar usuários</a>{% endif %}
-  {% if user.is_staff %}<a class="button secondary" href="{% url 'admin:index' %}">Painel administrativo</a>{% endif %}
+<div class="panel-heading"><h2>Grupos de trabalho ativos</h2><a href="{% url 'module_list' 'grupos' %}">Ver todos →</a></div>
+<div class="group-grid">{% for grupo in grupos %}<a class="group-card" href="{% url 'module_detail' 'grupos' grupo.pk %}"><span class="group-code">{{ grupo.atividade.codigo }}</span><strong>{{ grupo.nome }}</strong><span class="muted">{{ grupo.get_dia_semana_display }}{% if grupo.horario %} · {{ grupo.horario|time:"H:i" }}{% endif %} · {{ grupo.get_modalidade_display }}</span></a>{% endfor %}</div>
 </section>
-<section class="panel personal">
-  <h2>Minhas participações</h2>
-  {% for item in pessoais %}
-  <div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_tipo_display }} · {{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
-  {% empty %}
-  <p class="muted">Nenhuma participação vinculada à sua conta.</p>
-  {% endfor %}
+{% endif %}
+<section class="panel"><div class="panel-heading"><h2>Minhas participações</h2></div>
+{% for item in pessoais %}<div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_tipo_display }} · {{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
+{% empty %}<p class="empty">Nenhuma participação vinculada à sua conta.</p>{% endfor %}
 </section>
 {% endblock %}

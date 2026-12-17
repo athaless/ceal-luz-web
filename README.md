@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.1** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.2** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -35,7 +35,8 @@ A base SQLite, o ambiente virtual e segredos não devem ser versionados.
 3. Cadastrar uma Atividade e um ou mais Grupos; cada grupo pertence à atividade.
 4. Registrar a Pessoa como IDE (somente função Atendido) ou Trabalhador (qualquer função,
    inclusive Atendido). Exemplo: Trabalhador/Dirigente em Saúde e Trabalhador/Atendido em Reiki.
-5. Pesquisar, filtrar e alterar os cadastros no Django Admin.
+5. Pesquisar, filtrar, consultar, adicionar e alterar os cadastros pela interface própria do CEAL/LUZ.
+   Abra um Grupo de trabalho para consultar as participações abertas desse grupo.
 6. Encerrar um vínculo preenchendo a data de saída. O histórico permanece.
 7. Criar um usuário comum no Admin e vinculá-lo a uma Pessoa (campo Conta de acesso);
    ao entrar com esse usuário, verificar que ele vê somente suas próprias participações.
@@ -71,7 +72,9 @@ não são limitados a grupos específicos. O acesso é validado pelo backend Dja
 
 ## Limitações e próximo passo
 
-A POC usa o Django Admin como interface de cadastro, não telas CRUD customizadas.
+A POC v0.2 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+Sócios, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
+continua no Django Admin.
 Não há mensalidades, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
 auditoria institucional completa ou restrições por grupo de trabalho. O campo ativo
 dos cadastros é informativo; para bloquear login, desative a conta Django.
@@ -79,4 +82,4 @@ Antes de uso real, revisar privacidade, minimização de dados, perfis e escopo,
 HTTPS, backups, segredos, auditoria e PostgreSQL para concorrência. Não exponha o servidor
 de desenvolvimento nem use dados pessoais reais nesta etapa.
 
-Veja [decisões da POC](docs/poc-v01.md).
+Veja [decisões da POC v0.1](docs/poc-v01.md) e [interface v0.2](docs/poc-v02.md).

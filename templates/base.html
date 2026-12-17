@@ -1,11 +1,31 @@
+{% load static %}
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CEAL / LUZ | {% block title %}Sistema de gestão{% endblock %}</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#20352f;font:16px system-ui,sans-serif}header{background:#244e43;color:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header span{font-size:13px;color:#d4e5dc}main{max-width:1100px;margin:32px auto;padding:0 20px}.panel{background:white;border:1px solid #dbe5df;border-radius:14px;padding:32px;box-shadow:0 8px 30px #20352f0b}.login{max-width:440px;margin:auto}h1{font-size:28px;margin-top:0}p{line-height:1.6}label{display:block;font-weight:600;margin-bottom:6px}input:not([type=hidden]){width:100%;padding:12px;border:1px solid #aabdb4;border-radius:6px;font:inherit}button,.button{display:inline-block;background:#286550;color:white;border:0;border-radius:7px;padding:11px 18px;font:inherit;text-decoration:none;cursor:pointer}header button{background:#ffffff20}a{color:#286550}.muted{color:#5c7168}.errorlist{color:#a32727;padding-left:20px}footer{text-align:center;color:#5c7168;font-size:13px;padding:24px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:24px 0}.tile{background:#f1f5f4;padding:20px;border-radius:8px}
-
-h2{font-size:19px;margin:26px 0 12px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.09em;color:#286550;margin-bottom:12px}
-.tile{display:flex;flex-direction:column;gap:8px;text-decoration:none;border:1px solid #dbe5df;color:#20352f;transition:background .2s}.tile:hover{background:#e1eee8}.number{font-size:34px;line-height:1.2;color:#286550}.tile-link{font-size:13px;color:#286550}.secondary{background:#e1eee8;color:#244e43}.personal{margin-top:20px}.personal h2{margin-top:0}.participation{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #e3eae6}.participation:last-child{border:0}.status{font-size:12px;border-radius:20px;padding:6px 10px;background:#e7f0ea;color:#244e43;white-space:nowrap}.button:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #8abca8;outline-offset:3px}@media(max-width:600px){.panel{padding:20px}.participation{align-items:flex-start;flex-direction:column}.button{margin-bottom:8px}}
-</style></head><body>
-<header><div><strong>CEAL / LUZ</strong><br><span>Sistema de gestão institucional</span></div>{% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sair</button></form>{% endif %}</header>
-<main>{% block content %}{% endblock %}</main><footer>CEAL / LUZ · POC v0.1 — demonstração com dados fictícios</footer></body></html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Visão geral{% endblock %} | CEAL / LUZ</title>
+<link rel="stylesheet" href="{% static 'gestao/portal.css' %}">
+</head>
+<body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
+{% if user.is_authenticated %}
+<aside class="sidebar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark">CL</span><span><strong>CEAL / LUZ</strong><small>Gestão institucional</small></span></a>
+  <nav aria-label="Navegação principal">
+    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}current{% endif %}" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><span class="nav-icon">⌂</span>Visão geral</a>
+    {% if portal_nav %}<div class="nav-label">GESTÃO</div>{% endif %}
+    {% for item in portal_nav %}<a class="nav-link {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>{% include "gestao/icon.html" with icon=item.icon %}{{ item.title }}</a>{% endfor %}
+    {% if user.is_superuser %}<div class="nav-label">ADMINISTRAÇÃO</div>
+    <a class="nav-link" href="{% url 'admin:auth_user_changelist' %}"><span class="nav-icon">⚙</span>Usuários</a>
+    <a class="nav-link" href="{% url 'admin:auth_group_changelist' %}"><span class="nav-icon">◇</span>Perfis de acesso</a>
+    <a class="nav-link" href="{% url 'admin:index' %}"><span class="nav-icon">↗</span>Administração técnica</a>{% endif %}
+  </nav>
+  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.2 · Dados fictícios</small></div>
+</aside>
+<div class="workspace">
+  <header class="topbar"><span class="top-context">Sistema de gestão</span><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_short_name|default:user.username }}</strong><small>{% if user.is_superuser %}Superadministrador{% else %}Minha conta{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="button outline small">Sair</button></form></div></header>
+{% endif %}
+<main class="{% if user.is_authenticated %}main{% else %}guest-main{% endif %}">
+{% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+{% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.2</footer></div>{% endif %}
+</body></html>

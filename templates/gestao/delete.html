@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Excluir registro{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Excluir {{ mod.singular|lower }}</h1></div><section class="panel form-panel"><h2>Confirma a exclusão?</h2><p>O registro <strong>{{ obj }}</strong> será excluído permanentemente se não houver vínculos que impeçam a operação.</p><form method="post">{% csrf_token %}<div class="form-actions"><a href="{% url 'module_detail' slug obj.pk %}" class="button outline">Cancelar</a><button class="button danger" type="submit">Confirmar exclusão</button></div></form></section>
+{% endblock %}
