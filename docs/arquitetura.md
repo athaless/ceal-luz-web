@@ -1,232 +1,88 @@
-# Arquitetura do Sistema CEAL/LUZ
+# Arquitetura do Sistema CEAL / LUZ
 
-## Visão Geral
+**Arquitetura-alvo revisada em 17/12/2026.** A versão executável atual é a POC v0.2 (Django 5.2 LTS, templates HTML, SQLite). A v0.3 introduzirá separação institucional; nenhum código foi alterado por esta revisão. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
 
-O Sistema CEAL/LUZ será estruturado em torno de um conceito central: **Pessoa**.
+## Decisão: multi-tenant
 
-Uma pessoa pode ter diferentes vínculos com o centro, dependendo do contexto. Ela pode ser atendida, trabalhadora, sócia, usuária do sistema ou mais de uma dessas coisas ao mesmo tempo.
-
-## Núcleo do Domínio
-
-```text
-Pessoa
-  ↓
-Participação
-  ↓
-Grupo
-  ↓
-Atividade
-```
-
-## Pessoa
-
-Representa qualquer ser humano cadastrado no sistema.
-
-Uma pessoa pode ser:
-
-- IDE
-- trabalhadora
-- sócia
-- usuária do sistema
-- participante de grupos
-- mais de uma dessas opções ao mesmo tempo
-
-## Usuário
-
-Representa uma pessoa que possui acesso ao sistema por login e senha.
-
-Usuário não é a mesma coisa que sócio, IDE ou trabalhador.
-
-Uma pessoa pode existir no sistema sem ter login.
-
-Exemplos:
-
-- uma pessoa atendida pode não ter acesso ao sistema;
-- um sócio pode ter acesso para consultar mensalidades;
-- um administrador pode ter acesso para gerenciar cadastros;
-- futuramente, um IDE pode ter acesso para se inscrever em grupos ou reservar livros.
-
-## Permissões do Sistema
-
-As permissões do sistema devem ser independentes das funções da pessoa dentro do centro.
-
-Exemplos de perfis de acesso:
-
-- SUPER_ADMIN
-- ADMIN
-- SECRETARIA
-- TESOURARIA
-- COORDENADOR
-- USUARIO
-
-Exemplo conceitual:
-
-| Perfil      | Módulo   | Inserir | Alterar | Excluir | Visualizar | Pesquisar |
-| ----------- | -------- | ------: | ------: | ------: | ---------: | --------: |
-| SUPER_ADMIN | Usuários |     Sim |     Sim |     Sim |        Sim |       Sim |
-| ADMIN       | Usuários |     Sim |     Sim |     Sim |        Sim |       Sim |
-| USUARIO     | Usuários |     Não |     Não |     Não |        Não |       Não |
-| SUPER_ADMIN | Pessoas  |     Sim |     Sim |     Sim |        Sim |       Sim |
-| ADMIN       | Pessoas  |     Sim |     Sim |     Sim |        Sim |       Sim |
-| USUARIO     | Pessoas  |     Não |     Não |     Não |        Sim |       Sim |
-
-## Sócio
-
-Sócio não deve ser tratado apenas como uma permissão do sistema.
-
-Sócio é uma condição administrativa de uma pessoa junto ao centro.
-
-Um sócio pode ter informações próprias, como:
-
-- matrícula;
-- data de ingresso;
-- situação;
-- mensalidades;
-- histórico financeiro.
-
-Dentro de um grupo, a pessoa não atua simplesmente como "sócio", mas sim com uma função específica, como dirigente, facilitador, operador ou trabalhador.
-
-## IDE
-
-IDE é a pessoa que participa de uma atividade como atendida ou em desenvolvimento espiritual.
-
-Uma pessoa pode ser IDE em um grupo e, ao mesmo tempo, trabalhadora em outro.
-
-Exemplo:
-
-- Aless é IDE em PSE-SEGUNDA-19h30;
-- Aless é IDE em SAUDE-QUARTA-21h;
-- Aless é operador em AUTOCON-SABADO-9h30.
-
-## Atividade
-
-Atividade representa um tipo de trabalho, estudo ou atendimento realizado pelo centro.
-
-Exemplos:
-
-- PSE
-- Saúde
-- Autoconhecimento
-- Reiki
-- Atendimento Fraterno
-- Yoga
-- Biblioteca
-- Grupo de Estudos
-
-## Grupo
-
-Grupo representa uma ocorrência organizada de uma atividade, normalmente com dia e horário definidos.
-
-Exemplos:
-
-- PSE-SEGUNDA-19h30
-- PSE-QUARTA-19h30
-- PSE-QUINTA-14h
-- SAUDE-QUARTA-21h
-- AUTOCON-SABADO-9h30
-- PET-SEGUNDA-ONLINE
-- PLANETA-TERCA-21h15
-
-Uma atividade pode ter vários grupos.
-
-Exemplo:
-
-```text
-Atividade: PSE
-
-Grupos:
-- PSE-SEGUNDA-19h30
-- PSE-QUARTA-19h30
-- PSE-QUINTA-14h
-```
-
-## Participação
-
-Participação representa o vínculo de uma pessoa com um grupo.
-
-É na participação que o sistema identifica como aquela pessoa está atuando naquele contexto.
-
-Exemplos de tipo de participação:
-
-- IDE
-- Trabalhador
-
-Exemplos de função:
-
-- Atendido
-- Dirigente
-- Facilitador
-- Operador de TI
-- Palestrante
-- Trabalhador
-- Coordenador
-
-## Exemplo Completo
-
-Pessoa: Aless
-
-Usuário:
-
-- possui login no sistema.
-
-Participações:
-
-1. Grupo: PSE-SEGUNDA-19h30
-   - Tipo: IDE
-   - Função: Atendido
-
-2. Grupo: SAUDE-QUARTA-21h
-   - Tipo: IDE
-   - Função: Atendido
-
-3. Grupo: AUTOCON-SABADO-9h30
-   - Tipo: Trabalhador
-   - Função: Operador de TI
-
-## Modelo Conceitual Inicial
+Uma aplicação monolítica Django e uma base de dados compartilhada, com isolamento lógico obrigatório por Instituição. CEAL e LUZ DE MARIA possuem administrações e tesourarias independentes. Manter SQLite para a POC e avaliar PostgreSQL, backups e operação concorrente antes de produção. Sem SPA, API separada ou serviços adicionais nesta etapa.
 
 ```mermaid
 flowchart TD
-
-    P[Pessoa]
-
-    U[Usuário]
-    S[Sócio]
-    Part[Participação]
-
-    A[Atividade]
-    G[Grupo]
-
-    P --> U
-    P --> S
-    P --> Part
-
-    A --> G
-
-    Part --> G
+    U[Conta de acesso Django] --> V[Vínculo de acesso institucional]
+    V --> I[Instituição]
+    P[Pessoa] --> S[Sócio por instituição]
+    I --> S
+    S --> T[Trabalhador]
+    I --> A[Atividade]
+    A --> G[Grupo de trabalho]
+    P --> Part[Participação]
+    G --> Part
+    T -. responsabilidade e função .-> G
+    S --> C[Compromisso de contribuição]
+    S --> M[Mensalidade]
+    S --> Pay[Pagamento]
+    Pay --> X[Alocação de pagamento]
+    M --> X
+    I --> D[Doação]
 ```
 
-## Entidades Iniciais
+Diagrama conceitual (não é esquema físico). Uma participação nominal continua sendo opcional para visitantes IDEs/estudantes; a entidade Trabalhador formaliza o vínculo institucional obrigatório com Sócio.
 
-- Pessoa
-- Usuário
-- Sócio
-- Atividade
-- Grupo
-- Participação
+## Entidades e cardinalidades-alvo
 
-## Módulos Futuros
+| Entidade | Relação principal |
+| --- | --- |
+| Instituição | 1:N vínculos, atividades, grupos, operações financeiras |
+| Pessoa | Identidade; conta de acesso opcional; múltiplos vínculos institucionais |
+| Usuário | Autenticação Django; perfil e acesso por instituição |
+| Sócio | Uma Pessoa por Instituição (unicidade do vínculo); situação e modalidade próprias |
+| Trabalhador | 0:1 por vínculo Sócio; estado independente, histórico próprio |
+| Atividade | Tipo de atividade dentro de uma instituição |
+| Grupo | Oferta da atividade, horário, modalidade e responsável (um dirigente inicialmente) |
+| Participação | Pessoa vinculada ao grupo, com tipo/função/datas; trabalhador deve pertencer à mesma instituição |
+| Compromisso de contribuição | Histórico de vigências e valores por Sócio |
+| Mensalidade | Uma competência por Sócio, com valor e situação históricos |
+| Pagamento e Alocação | Recebimento efetivo e distribuição por competências |
+| Doação | Receita espontânea separada de mensalidade |
 
-- autenticação e login;
-- cadastro de pessoas;
-- gestão de usuários;
-- gestão de sócios;
-- mensalidades;
-- cadastro de atividades;
-- cadastro de grupos;
-- inscrição de IDEs;
-- trabalhadores por grupo;
-- controle de presença;
-- biblioteca;
-- relatórios;
-- integração com WhatsApp.
+Uma pessoa pode ser trabalhadora nas duas casas, isenta em uma e contribuinte de valor diferente na outra. Função dentro do grupo não é perfil de autorização.
+
+## Isolamento e segurança (requisitos antes de implantação)
+
+- Escopo institucional obrigatório em todo dado de domínio, diretamente por chave estrangeira ou herdado de vínculo pai consistente. Restrições de unicidade devem considerar a instituição (por exemplo, matrícula e código de grupo).
+- Toda operação verifica autenticação, instituição autorizada, ação permitida e titularidade do registro. Não confiar somente em filtros de tela ou identificador fornecido pelo cliente; negar por padrão.
+- Vínculos entre objetos precisam respeitar a mesma instituição; testes devem cobrir tentativas de cruzar registros, URLs, formulários, buscas, listas, admin, autocomplete e relatórios.
+- Um login pode ter diferentes perfis em cada casa. A autorização global da v0.2 não é suficiente para multi-tenant. Atribuições por grupo de trabalho ainda exigem refinamento.
+- A escolha da instituição ativa deve ser validada no servidor a cada acesso; não permitir acesso implícito a pessoas, inclusive se possuem vínculo em ambas as casas.
+- A conta técnica SUPER_ADMIN e a identidade compartilhada exigem decisão explícita de escopo, auditoria e minimização; nenhuma consulta consolidada entre tesourarias foi solicitada.
+- Utilizar somente dados fictícios até revisão completa de segurança, privacidade, acesso, retenção e operação. Nenhuma credencial ou banco local deve entrar no Git.
+
+## Ciclo de vida e auditoria
+
+Modelo abstrato comum para data_criacao, data_atualizacao, criado_por e atualizado_por, quando aplicável. Modelos com ciclo de vida usam ativo, data_ativacao e data_inativacao. Manter histórico próprio de eventos e vigências; não sobrescrever histórico de contribuições. A inativação de Trabalhador não inativa automaticamente Sócio.
+
+## Transição da v0.2 para v0.3
+
+1. Criar Instituição e vínculos de autorização por instituição.
+2. Inventariar dados legados fictícios e definir explicitamente a instituição de destino para cada registro; evitar atribuição silenciosa ou duplicação de vínculos.
+3. Planejar migrations em etapas, com backup e teste de bases novas e existentes. Relatar trabalhadores sem vínculo de Sócio e tratar inconsistências antes de impor nova regra; não criar valores financeiros inventados.
+4. Adaptar permissões e todas as rotas do portal/admin antes de considerar isolamento concluído; testar acesso cruzado por função, usuário e instituição.
+5. Preservar o comportamento atual válido, incluindo trabalhador atendido e IDE somente atendido, conforme [POC v0.1](poc-v01.md).
+6. Entregar em PR com instruções Windows, testes automatizados e validação manual.
+
+## Roadmap proposto
+
+| Versão | Escopo |
+| --- | --- |
+| v0.1 | POC funcional — concluída |
+| v0.2 | Interface própria — concluída |
+| v0.3 | Multi-tenant, isolamento e base de auditoria |
+| v0.4 | Trabalhadores, sócios, dirigentes e vínculos |
+| v0.5 | Compromissos, mensalidades e pagamentos |
+| v0.6 | Dashboard financeiro e relatórios |
+| v0.7 | Portal do sócio e solicitações |
+| v0.8 | Presença (quando validada) |
+| v0.9 | Biblioteca, inscrições, IDEs e comunicações opcionais |
+| v1.0 | Preparação e implantação institucional, após revisão de segurança |
+
+As versões posteriores são planejamento, não funcionalidades disponíveis.
