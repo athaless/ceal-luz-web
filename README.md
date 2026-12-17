@@ -1,7 +1,7 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
 **POC v0.2** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
-A documentação de domínio permanece em [docs](docs/). A POC destina-se exclusivamente à demonstração local com dados fictícios.
+A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam a v0.3 em diante; ainda não estão implementadas na POC v0.2. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
 

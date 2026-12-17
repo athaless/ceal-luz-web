@@ -1,90 +1,15 @@
-# Domínio do Sistema CEAL/LUZ
+# Domínio CEAL / LUZ — revisão conceitual
 
-## Conceito central
+A referência de regras atual é [regras-negocio.md](regras-negocio.md) e a arquitetura-alvo é [arquitetura.md](arquitetura.md). Os modelos atuais da POC v0.2 ainda não implementam todos os conceitos desta revisão.
 
-O sistema será baseado em pessoas.
+- **Pessoa:** identidade cadastrada; pode possuir ou não uma conta.
+- **Usuário:** conta de autenticação; perfis e autorizações por instituição, independentes das funções no grupo.
+- **Instituição:** CEAL ou LUZ, com gestão e financeiro separados.
+- **Sócio:** vínculo administrativo de Pessoa com determinada instituição; pode contribuir mensalmente, ser isento ou contribuir espontaneamente.
+- **Trabalhador:** vínculo de trabalho voluntário; exige Sócio na mesma instituição, mas pode ficar inativo sem encerrar o vínculo de Sócio.
+- **Atividade:** tipo de estudo, atendimento ou serviço.
+- **Grupo de trabalho:** oferta organizada da atividade, normalmente permanente e aberta, com um dirigente de referência inicialmente.
+- **Participação:** relação entre pessoa e grupo; tipo, função, datas e contexto. Trabalhador pode ser atendido; IDE cadastrado atua somente como atendido. Estudantes/participantes são distintos de IDEs e seus cadastros nominais não são obrigatórios nesta etapa.
+- **Compromisso de contribuição, Mensalidade, Pagamento, Alocação e Doação:** conceitos financeiros distintos; histórico por instituição e competência.
 
-Uma mesma pessoa pode ter diferentes papéis no centro, dependendo do contexto.
-
-Exemplo:
-
-- Aless é uma pessoa.
-- Aless pode fazer login no sistema.
-- Aless pode ser IDE em um grupo de atendimento.
-- Aless pode ser sócio atuando como operador em outro grupo.
-
-## Entidades iniciais
-
-### Pessoa
-
-Representa qualquer pessoa cadastrada no sistema.
-
-Pode ser:
-
-- IDE
-- Sócio
-- Usuário do sistema
-- Mais de um desses ao mesmo tempo
-
-### Usuário
-
-Representa uma pessoa que pode acessar o sistema com login e senha.
-
-O usuário terá permissões diferentes conforme seu papel no sistema.
-
-### Grupo
-
-Representa uma atividade organizada em dia e horário específicos.
-
-Exemplos:
-
-- PSE-SEGUNDA-19h30
-- SAUDE-QUARTA-21h
-- AUTOCON-SABADO-9h30
-
-### Participação no grupo
-
-Representa a relação entre uma pessoa e um grupo.
-
-Exemplos:
-
-- Pessoa como IDE atendido
-- Pessoa como sócio operador
-- Pessoa como sócio dirigente
-- Pessoa como sócio facilitador
-
-## Exemplo prático
-
-Pessoa: Aless
-
-Participações:
-
-1. PSE-SEGUNDA-19h30
-   - Tipo: IDE
-   - Função: Atendido
-
-2. SAUDE-QUARTA-21h
-   - Tipo: IDE
-   - Função: Atendido
-
-3. AUTOCON-SABADO-9h30
-   - Tipo: Sócio
-   - Função: Operador
-
-## Modelo conceitual inicial
-
-- pessoas
-- usuarios
-- grupos
-- participacoes_grupo
-
-## Futuro
-
-Possíveis módulos futuros:
-
-- mensalidades de sócios
-- histórico de atendimentos
-- inscrições em grupos
-- reserva de livros
-- controle de presença
-- relatórios
+As regras específicas, exemplos e questões ainda pendentes encontram-se no documento de regras de negócio. A implementação anterior permanece registrada em [POC v0.1](poc-v01.md) e [POC v0.2](poc-v02.md).
