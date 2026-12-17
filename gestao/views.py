@@ -3,6 +3,7 @@ from datetime import date, time
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
@@ -12,27 +13,27 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from .models import Pessoa, Socio, Atividade, Grupo, Participacao
-from .portal import MODULOS, get_module, can, can_view, can_write
+from .models import Pessoa, Socio, Atividade, Grupo, Participacao, EventoCadastro
+from .portal import MODULOS, get_module, can, can_view, can_write, scoped, tenant_context, instituicoes_disponiveis
 
 
 def dashboard(request):
     user = request.user
     cards = []
     for slug, mod in MODULOS.items():
-        if can_view(user, mod.model):
-            queryset = mod.model.objects.all()
+        if can_view(request, mod.model):
+            queryset = scoped(request, mod.model)
             queryset = queryset.filter(saida__isnull=True) if mod.model is Participacao else queryset.filter(ativo=True)
             cards.append({
                 "title": "Participações abertas" if mod.model is Participacao else mod.title,
                 "count": queryset.count(), "icon": mod.icon,
                 "url": reverse("module_list", args=[slug]) + ("?status=open" if mod.model is Participacao else "?status=active"),
             })
-    pessoais = Participacao.objects.filter(pessoa__usuario=user).select_related("grupo", "grupo__atividade")
-    grupos = Grupo.objects.filter(ativo=True).select_related("atividade")[:6] if can_view(user, Grupo) else []
+    pessoais = scoped(request, Participacao).filter(pessoa__usuario=user).select_related("grupo", "grupo__atividade")
+    grupos = scoped(request, Grupo).filter(ativo=True).select_related("atividade")[:6] if can_view(request, Grupo) else []
     return render(request, "home.html", {
         "cards": cards, "pessoais": pessoais, "grupos": grupos,
-        "perfis": user.groups.order_by("name").values_list("name", flat=True),
+        "perfis": [tenant_context(request)[1]] if tenant_context(request)[1] else [],
     })
 
 
@@ -61,9 +62,11 @@ def _rows(queryset, mod):
 @login_required
 def module_list(request, slug):
     mod = get_module(slug)
-    if not can_view(request.user, mod.model):
+    if not can_view(request, mod.model):
         raise PermissionDenied
-    qs = mod.model.objects.select_related(*mod.related) if mod.related else mod.model.objects.all()
+    qs = scoped(request, mod.model)
+    if mod.related:
+        qs = qs.select_related(*mod.related)
     query = request.GET.get("q", "").strip()[:200]
     status = request.GET.get("status", "")
     tipo = request.GET.get("tipo", "")
@@ -82,8 +85,8 @@ def module_list(request, slug):
             qs = qs.filter(tipo=tipo)
         if funcao in Participacao.Funcao.values:
             qs = qs.filter(funcao=funcao)
-        if can_view(request.user, Grupo):
-            grupos = Grupo.objects.all()
+        if can_view(request, Grupo):
+            grupos = scoped(request, Grupo)
             if grupo.isdecimal() and len(grupo) <= 18:
                 qs = qs.filter(grupo_id=int(grupo))
     elif status in ("active", "inactive"):
@@ -95,13 +98,14 @@ def module_list(request, slug):
         "mod": mod, "slug": slug, "rows": _rows(page, mod), "page_obj": page,
         "q": query, "status": status, "tipo": tipo, "funcao": funcao, "grupo": grupo,
         "funcoes": Participacao.Funcao.choices, "grupos": grupos, "paginacao": params.urlencode(),
-        "can_add": can_write(request.user, mod, "add"),
-        "can_edit": can_write(request.user, mod, "change"),
-        "can_delete": can(request.user, mod.model, "delete"),
+        "can_add": can_write(request, mod, "add"),
+        "can_edit": can_write(request, mod, "change"),
+        "can_delete": can(request, mod.model, "delete"),
     })
 
 
-def _form_class(user, mod):
+def _form_class(request, mod):
+    user = request.user
     fields = tuple(f for f in mod.fields if f != "usuario" or user.is_superuser)
     widgets = {f: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
                for f in fields if f in ("entrada", "saida", "ingresso")}
@@ -114,20 +118,40 @@ def _form_class(user, mod):
 @require_http_methods(["GET", "POST"])
 def module_form(request, slug, pk=None):
     mod = get_module(slug)
-    if not can_write(request.user, mod, "add" if pk is None else "change"):
+    if not can_write(request, mod, "add" if pk is None else "change"):
         raise PermissionDenied
-    obj = get_object_or_404(mod.model, pk=pk) if pk is not None else None
-    Form = _form_class(request.user, mod)
-    form = Form(request.POST if request.method == "POST" else None, instance=obj)
+    obj = get_object_or_404(scoped(request, mod.model), pk=pk) if pk is not None else None
+    Form = _form_class(request, mod)
+    institution, _, _ = tenant_context(request)
+    instance = obj or mod.model(instituicao=institution)
+    form = Form(request.POST if request.method == "POST" else None, instance=instance)
+    for field in mod.model.scope_fields:
+        if field in form.fields:
+            form.fields[field].queryset = scoped(request, mod.model._meta.get_field(field).related_model)
+    if "usuario" in form.fields:
+        form.fields["usuario"].queryset = get_user_model().objects.filter(
+            Q(acessoinstitucional__instituicao=institution, acessoinstitucional__ativo=True) |
+            Q(is_superuser=True), is_active=True).distinct()
+    if request.method == "POST" and request.POST.get("instituicao_contexto", str(institution.pk)) != str(institution.pk):
+        raise PermissionDenied
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
-                saved = form.save()
+                saved = form.save(commit=False)
+                saved.instituicao = institution
+                saved.atualizado_por = request.user
+                if obj is None:
+                    saved.criado_por = request.user
+                saved.save()
+                EventoCadastro.objects.create(instituicao=institution, usuario=request.user,
+                    modelo=mod.model._meta.model_name, registro_id=saved.pk,
+                    evento="criacao" if obj is None else ("ativacao" if "ativo" in form.changed_data and saved.ativo else
+                                                         "inativacao" if "ativo" in form.changed_data else "alteracao"))
         except IntegrityError:
             form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente.")
         else:
             messages.success(request, f"{mod.singular}: registro salvo com sucesso.")
-            if can_view(request.user, mod.model):
+            if can_view(request, mod.model):
                 return redirect("module_detail", slug=slug, pk=saved.pk)
             return redirect("home")
     return render(request, "gestao/form.html", {"mod": mod, "slug": slug, "form": form, "obj": obj})
@@ -136,18 +160,18 @@ def module_form(request, slug, pk=None):
 @login_required
 def module_detail(request, slug, pk):
     mod = get_module(slug)
-    if not can_view(request.user, mod.model):
+    if not can_view(request, mod.model):
         raise PermissionDenied
-    obj = get_object_or_404(mod.model, pk=pk)
+    obj = get_object_or_404(scoped(request, mod.model), pk=pk)
     fields = [{"label": mod.model._meta.get_field(field).verbose_name.capitalize(),
                "value": display_value(obj, field)} for field in mod.fields
               if field != "usuario" or request.user.is_superuser]
     roster = None
-    if mod.model is Grupo and can_view(request.user, Participacao):
-        roster = obj.participacoes.filter(saida__isnull=True).select_related("pessoa").order_by("tipo", "pessoa__nome")
+    if mod.model is Grupo and can_view(request, Participacao):
+        roster = scoped(request, Participacao).filter(grupo=obj, saida__isnull=True).select_related("pessoa").order_by("tipo", "pessoa__nome")
     return render(request, "gestao/detail.html", {
         "mod": mod, "slug": slug, "obj": obj, "fields": fields, "roster": roster,
-        "can_edit": can_write(request.user, mod, "change"), "can_delete": can(request.user, mod.model, "delete"),
+        "can_edit": can_write(request, mod, "change"), "can_delete": can(request, mod.model, "delete"),
         "show_roster": roster is not None,
     })
 
@@ -156,16 +180,32 @@ def module_detail(request, slug, pk):
 @require_http_methods(["GET", "POST"])
 def module_delete(request, slug, pk):
     mod = get_module(slug)
-    if not can(request.user, mod.model, "delete"):
+    if not can(request, mod.model, "delete"):
         raise PermissionDenied
-    obj = get_object_or_404(mod.model, pk=pk)
+    obj = get_object_or_404(scoped(request, mod.model), pk=pk)
     if request.method == "POST":
         try:
             with transaction.atomic():
+                id_registro = obj.pk
+                institution = obj.instituicao
                 obj.delete()
+                EventoCadastro.objects.create(instituicao=institution, usuario=request.user,
+                    modelo=mod.model._meta.model_name, registro_id=id_registro, evento="exclusao")
         except (ProtectedError, IntegrityError):
             messages.error(request, "O registro possui vínculos e não pode ser excluído. Considere inativá-lo ou encerrar a participação.")
-            return redirect("module_detail", slug=slug, pk=pk) if can_view(request.user, mod.model) else redirect("home")
+            return redirect("module_detail", slug=slug, pk=pk) if can_view(request, mod.model) else redirect("home")
         messages.success(request, "Registro excluído com sucesso.")
-        return redirect("module_list", slug=slug) if can_view(request.user, mod.model) else redirect("home")
+        return redirect("module_list", slug=slug) if can_view(request, mod.model) else redirect("home")
     return render(request, "gestao/delete.html", {"mod": mod, "slug": slug, "obj": obj})
+
+@login_required
+@require_http_methods(["POST"])
+def selecionar_instituicao(request):
+    target = request.POST.get("instituicao", "")
+    if not target.isdecimal() or len(target) > 18:
+        raise PermissionDenied
+    institution = instituicoes_disponiveis(request.user).filter(pk=int(target)).first()
+    if institution is None:
+        raise PermissionDenied
+    request.session["instituicao_id"] = institution.pk
+    return redirect("home")

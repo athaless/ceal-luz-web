@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-heading"><div><h1>Visão geral</h1><p>Bem-vindo, {{ user.get_short_name|default:user.username }}. {% if user.is_superuser %}Superadministrador{% else %}{% for perfil in perfis %}{{ perfil }}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</p></div></div>
+{% if not instituicao_atual %}
+<section class="panel"><h2>{% if instituicoes_disponiveis %}Selecione uma instituição{% else %}Sem acesso institucional{% endif %}</h2><p class="muted">{% if instituicoes_disponiveis %}Escolha a casa no seletor acima para acessar seus dados.{% else %}Solicite a autorização de acesso ao administrador.{% endif %}</p></section>
+{% endif %}
 {% if cards %}<section aria-label="Indicadores do centro" class="metrics">
 {% for card in cards %}<a class="metric" href="{{ card.url }}"><div class="metric-top"><span>{{ card.title }}</span>{% include "gestao/icon.html" with icon=card.icon %}</div><strong>{{ card.count }}</strong><span class="metric-action">Consultar cadastro <span>→</span></span></a>{% endfor %}
 </section>{% endif %}
@@ -10,8 +13,9 @@
 <div class="group-grid">{% for grupo in grupos %}<a class="group-card" href="{% url 'module_detail' 'grupos' grupo.pk %}"><span class="group-code">{{ grupo.atividade.codigo }}</span><strong>{{ grupo.nome }}</strong><span class="muted">{{ grupo.get_dia_semana_display }}{% if grupo.horario %} · {{ grupo.horario|time:"H:i" }}{% endif %} · {{ grupo.get_modalidade_display }}</span></a>{% endfor %}</div>
 </section>
 {% endif %}
-<section class="panel"><div class="panel-heading"><h2>Minhas participações</h2></div>
+{% if instituicao_atual %}<section class="panel"><div class="panel-heading"><h2>Minhas participações</h2></div>
 {% for item in pessoais %}<div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_tipo_display }} · {{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
 {% empty %}<p class="empty">Nenhuma participação vinculada à sua conta.</p>{% endfor %}
 </section>
+{% endif %}
 {% endblock %}

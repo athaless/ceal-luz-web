@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from django.http import Http404
 from django.urls import reverse
 
-from .models import Pessoa, Socio, Atividade, Grupo, Participacao
+from .models import Pessoa, Socio, Atividade, Grupo, Participacao, Instituicao, AcessoInstitucional
 
 
 @dataclass(frozen=True)
@@ -51,25 +51,79 @@ def get_module(slug):
     return MODULOS[slug]
 
 
-def can(user, model, action):
-    if not user.is_authenticated or not user.is_active or not user.is_staff:
-        return False
-    return user.has_perm(f"gestao.{action}_{model._meta.model_name}")
+
+ALL_MODELS = ("pessoa", "socio", "atividade", "grupo", "participacao")
+ROLE_RULES = {
+    "ADMIN": {m: ("add", "change", "delete", "view") for m in ALL_MODELS},
+    "SECRETARIA": {m: ("add", "change", "view") for m in ALL_MODELS},
+    "TESOURARIA": {"pessoa": ("view",), "socio": ("add", "change", "view")},
+    "COORDENADOR": {"pessoa": ("view",), "atividade": ("view",), "grupo": ("view",),
+                    "participacao": ("add", "change", "view")},
+    "USUARIO": {},
+}
 
 
-def can_view(user, model):
-    return can(user, model, "view") or can(user, model, "change")
+def instituicoes_disponiveis(user):
+    if not user.is_authenticated or not user.is_active:
+        return Instituicao.objects.none()
+    if user.is_superuser:
+        return Instituicao.objects.filter(ativo=True)
+    return Instituicao.objects.filter(ativo=True, acessoinstitucional__usuario=user,
+                                      acessoinstitucional__ativo=True)
 
 
-def can_write(user, mod, action):
-    return can(user, mod.model, action) and all(can_view(user, parent) for parent in mod.parents)
+def tenant_context(request):
+    if hasattr(request, "_tenant_context"):
+        return request._tenant_context
+    available = list(instituicoes_disponiveis(request.user))
+    selected_id = request.session.get("instituicao_id")
+    institution = next((i for i in available if i.pk == selected_id), None)
+    if selected_id is None and len(available) == 1:
+        institution = available[0]
+    role = None
+    if institution:
+        if request.user.is_superuser:
+            role = "SUPER_ADMIN"
+        else:
+            role = AcessoInstitucional.objects.filter(usuario=request.user, instituicao=institution,
+                                                       ativo=True).values_list("perfil", flat=True).first()
+    request._tenant_context = (institution, role, available)
+    return request._tenant_context
+
+
+def can(request, model, action):
+    institution, role, _ = tenant_context(request)
+    return bool(institution and (role == "SUPER_ADMIN" or
+        action in ROLE_RULES.get(role, {}).get(model._meta.model_name, ())))
+
+
+def can_view(request, model):
+    return can(request, model, "view") or can(request, model, "change")
+
+
+def can_write(request, mod, action):
+    return can(request, mod.model, action) and all(can_view(request, parent) for parent in mod.parents)
+
+
+def scoped(request, model):
+    institution, role, _ = tenant_context(request)
+    if not institution or not role:
+        return model.objects.none()
+    qs = model.objects.filter(instituicao=institution)
+    # Defense in depth against inconsistent legacy / manually modified database records.
+    for field in model.scope_fields:
+        qs = qs.filter(**{field + "__instituicao": institution})
+    if model is Participacao:
+        qs = qs.filter(grupo__atividade__instituicao=institution)
+    return qs
 
 
 def module_navigation(request):
-    user = request.user
+    institution, role, available = tenant_context(request)
     current = request.resolver_match.kwargs.get("slug") if request.resolver_match else None
-    return {"portal_nav": [
+    return {"instituicao_atual": institution, "perfil_atual": role, "instituicoes_disponiveis": available,
+            "portal_nav": [
         {"slug": slug, "title": mod.title, "icon": mod.icon,
          "url": reverse("module_list", args=[slug]), "active": slug == current}
-        for slug, mod in MODULOS.items() if can_view(user, mod.model)
+        for slug, mod in MODULOS.items() if can_view(request, mod.model)
     ]}

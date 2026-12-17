@@ -15,17 +15,17 @@
     {% for item in portal_nav %}<a class="nav-link {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>{% include "gestao/icon.html" with icon=item.icon %}{{ item.title }}</a>{% endfor %}
     {% if user.is_superuser %}<div class="nav-label">ADMINISTRAÇÃO</div>
     <a class="nav-link" href="{% url 'admin:auth_user_changelist' %}"><span class="nav-icon">⚙</span>Usuários</a>
-    <a class="nav-link" href="{% url 'admin:auth_group_changelist' %}"><span class="nav-icon">◇</span>Perfis de acesso</a>
-    <a class="nav-link" href="{% url 'admin:index' %}"><span class="nav-icon">↗</span>Administração técnica</a>{% endif %}
+    <a class="nav-link" href="{% url 'admin:gestao_acessoinstitucional_changelist' %}"><span class="nav-icon">◇</span>Acessos institucionais</a>
+    <a class="nav-link" href="{% url 'admin:gestao_instituicao_changelist' %}"><span class="nav-icon">▦</span>Instituições</a><a class="nav-link" href="{% url 'admin:index' %}"><span class="nav-icon">↗</span>Administração técnica</a>{% endif %}
   </nav>
-  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.2 · Dados fictícios</small></div>
+  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.3 · Dados fictícios</small></div>
 </aside>
 <div class="workspace">
-  <header class="topbar"><span class="top-context">Sistema de gestão</span><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_short_name|default:user.username }}</strong><small>{% if user.is_superuser %}Superadministrador{% else %}Minha conta{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="button outline small">Sair</button></form></div></header>
+  <header class="topbar"><div class="tenant-picker">{% if instituicoes_disponiveis %}<form method="post" action="{% url 'selecionar_instituicao' %}">{% csrf_token %}<label for="instituicao">Instituição</label><select id="instituicao" name="instituicao"><option value="" disabled {% if not instituicao_atual %}selected{% endif %}>Selecione a casa</option>{% for inst in instituicoes_disponiveis %}<option value="{{ inst.pk }}" {% if inst.pk == instituicao_atual.pk %}selected{% endif %}>{{ inst.nome }}</option>{% endfor %}</select><button class="button small" type="submit">Acessar</button></form>{% else %}<span class="top-context">Nenhuma instituição autorizada</span>{% endif %}</div><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_short_name|default:user.username }}</strong><small>{% if user.is_superuser %}Superadministrador{% else %}{{ perfil_atual|default:"Minha conta" }}{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="button outline small">Sair</button></form></div></header>
 {% endif %}
 <main class="{% if user.is_authenticated %}main{% else %}guest-main{% endif %}">
 {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
-{% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.2</footer></div>{% endif %}
+{% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.3</footer></div>{% endif %}
 </body></html>

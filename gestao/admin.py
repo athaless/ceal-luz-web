@@ -1,72 +1,29 @@
+"""Technical administration only; tenant-specific CRUD is provided by the portal."""
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin, GroupAdmin
-from django.contrib.auth.models import User, Group as AuthGroup
+from django.contrib.auth.models import Group
 
-from .models import Pessoa, Socio, Atividade, Grupo, Participacao
-
-
-# Gestão de contas e privilégios fica exclusivamente com o superusuário.
-class SuperuserOnlyMixin:
-    def has_module_permission(self, request):
-        return request.user.is_superuser
-
-    def has_view_permission(self, request, obj=None):
-        return request.user.is_superuser
-
-    def has_add_permission(self, request):
-        return request.user.is_superuser
-
-    def has_change_permission(self, request, obj=None):
-        return request.user.is_superuser
-
-    def has_delete_permission(self, request, obj=None):
-        return request.user.is_superuser
+from .models import Instituicao, AcessoInstitucional
 
 
-admin.site.unregister(User)
-admin.site.unregister(AuthGroup)
-admin.site.register(User, type("RestrictedUserAdmin", (SuperuserOnlyMixin, UserAdmin), {}))
-admin.site.register(AuthGroup, type("RestrictedGroupAdmin", (SuperuserOnlyMixin, GroupAdmin), {}))
+# Never grant administrative console access based on legacy global groups/staff.
+def technical_permission(request):
+    return request.user.is_active and request.user.is_staff and request.user.is_superuser
 
 
-@admin.register(Pessoa)
-class PessoaAdmin(admin.ModelAdmin):
-    list_display = ("nome", "email", "telefone", "ativo")
-    search_fields = ("nome", "email", "telefone")
-    list_filter = ("ativo",)
-
-    def get_exclude(self, request, obj=None):
-        # Não exibir contas nem permitir associação POST por perfis operacionais.
-        return None if request.user.is_superuser else ("usuario",)
+admin.site.has_permission = technical_permission
+admin.site.unregister(Group)
 
 
-@admin.register(Socio)
-class SocioAdmin(admin.ModelAdmin):
-    list_display = ("matricula", "pessoa", "ingresso", "ativo")
-    search_fields = ("matricula", "pessoa__nome")
-    list_filter = ("ativo",)
-    autocomplete_fields = ("pessoa",)
-
-
-@admin.register(Atividade)
-class AtividadeAdmin(admin.ModelAdmin):
+@admin.register(Instituicao)
+class InstituicaoAdmin(admin.ModelAdmin):
     list_display = ("codigo", "nome", "ativo")
     search_fields = ("codigo", "nome")
     list_filter = ("ativo",)
 
 
-@admin.register(Grupo)
-class GrupoAdmin(admin.ModelAdmin):
-    list_display = ("nome", "atividade", "dia_semana", "horario", "modalidade", "ativo")
-    search_fields = ("nome", "atividade__nome", "atividade__codigo")
-    list_filter = ("atividade", "dia_semana", "modalidade", "ativo")
-    autocomplete_fields = ("atividade",)
-
-
-@admin.register(Participacao)
-class ParticipacaoAdmin(admin.ModelAdmin):
-    list_display = ("pessoa", "grupo", "tipo", "funcao", "entrada", "saida")
-    search_fields = ("pessoa__nome", "grupo__nome")
-    list_filter = ("tipo", "funcao", "grupo", ("saida", admin.EmptyFieldListFilter))
-    autocomplete_fields = ("pessoa", "grupo")
-    list_select_related = ("pessoa", "grupo")
+@admin.register(AcessoInstitucional)
+class AcessoAdmin(admin.ModelAdmin):
+    list_display = ("usuario", "instituicao", "perfil", "ativo")
+    list_filter = ("instituicao", "perfil", "ativo")
+    search_fields = ("usuario__username", "instituicao__nome")
+    autocomplete_fields = ("usuario", "instituicao")
