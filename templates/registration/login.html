@@ -1,5 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Entrar{% endblock %}
 {% block content %}
-<div class="login-shell"><section class="login-brand"><div class="brand"><span class="brand-mark">CL</span><span><strong>CEAL / LUZ</strong><small>Gestão institucional</small></span></div><div class="login-brand-content"><h1>Sistema de gestão do centro</h1></div><span class="login-version">POC v0.2 · Ambiente de demonstração</span></section><section class="login-panel"><div><h2>Bem-vindo</h2><p class="muted">Entre com suas credenciais.</p><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button class="button full" type="submit">Entrar</button></form></div></section></div>
+<div class="login-shell"><section class="login-brand"><div class="brand"><span class="brand-mark">CL</span><span><strong>CEAL / LUZ</strong><small>Gestão institucional</small></span></div><div class="login-brand-content"><h1>Sistema de gestão do centro</h1></div><span class="login-version">POC v0.3 · Ambiente de demonstração</span></section><section class="login-panel"><div><h2>Bem-vindo</h2><p class="muted">Entre com suas credenciais.</p><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button class="button full" type="submit">Entrar</button></form></div></section></div>
 {% endblock %}
