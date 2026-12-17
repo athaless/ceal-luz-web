@@ -1,6 +1,27 @@
 {% extends "base.html" %}
+{% block title %}Painel inicial{% endblock %}
 {% block content %}
-<section class="panel"><h1>Olá, {{ user.get_short_name|default:user.username }}!</h1><p class="muted">A fundação do sistema está pronta para receber os próximos módulos.</p>
-<div class="cards"><div class="tile"><strong>Pessoas</strong><p>Planejado</p></div><div class="tile"><strong>Atividades e grupos</strong><p>Planejado</p></div><div class="tile"><strong>Matrículas e participações</strong><p>Planejado</p></div></div>
-{% if user.is_staff %}<a class="button" href="{% url 'admin:index' %}">Painel administrativo</a>{% endif %}
-</section>{% endblock %}
+<section class="panel">
+  <div class="eyebrow">PAINEL INICIAL · POC 0.1</div>
+  <h1>Olá, {{ user.get_short_name|default:user.username }}!</h1>
+  <p class="muted">{% if user.is_superuser %}Superadministrador{% else %}{% for perfil in perfis %}{{ perfil }}{% if not forloop.last %} · {% endif %}{% empty %}Usuário{% endfor %}{% endif %}</p>
+  {% if cards %}
+    <h2>Gestão do centro</h2>
+    <div class="cards">
+      {% for card in cards %}
+      <a class="tile" href="{{ card.url }}"><span>{{ card.title }}</span><strong class="number">{{ card.count }}</strong><span class="tile-link">Abrir cadastro →</span></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if user.is_superuser %}<a class="button" href="{% url 'admin:auth_user_changelist' %}">Gerenciar usuários</a>{% endif %}
+  {% if user.is_staff %}<a class="button secondary" href="{% url 'admin:index' %}">Painel administrativo</a>{% endif %}
+</section>
+<section class="panel personal">
+  <h2>Minhas participações</h2>
+  {% for item in pessoais %}
+  <div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_tipo_display }} · {{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
+  {% empty %}
+  <p class="muted">Nenhuma participação vinculada à sua conta.</p>
+  {% endfor %}
+</section>
+{% endblock %}
