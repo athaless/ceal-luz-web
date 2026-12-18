@@ -460,3 +460,53 @@ class POCTests(TestCase):
         self.assertEqual(self.client.get(reverse("module_add", args=["trabalhadores"])).status_code, 403)
         self.client.force_login(self.comum)
         self.assertEqual(self.client.get(reverse("module_list", args=["trabalhadores"])).status_code, 403)
+
+    def test_pessoa_com_socio_ativo_nao_pode_ser_inativada(self):
+        self.client.force_login(self.admin)
+        url = reverse("module_edit", args=["pessoas", self.pessoa.pk])
+        response = self.client.post(url, {"nome": self.pessoa.nome})
+        self.assertContains(response, "Inative primeiro o vínculo de sócio.")
+        self.pessoa.refresh_from_db()
+        self.assertTrue(self.pessoa.ativo)
+        self.pessoa.ativo = False
+        with self.assertRaises(ValidationError):
+            self.pessoa.save()
+
+    def test_pessoa_com_participacao_aberta_nao_pode_ser_inativada(self):
+        self.client.force_login(self.admin)
+        url = reverse("module_edit", args=["pessoas", self.outra.pk])
+        self.assertContains(self.client.post(url, {"nome": self.outra.nome}), "Encerre primeiro as participações")
+        p = self.outra.participacoes.get()
+        p.saida = date(2026, 12, 18)
+        p.save()
+        self.assertEqual(self.client.post(url, {"nome": self.outra.nome}).status_code, 302)
+        self.outra.refresh_from_db()
+        self.assertFalse(self.outra.ativo)
+        self.assertTrue(self.outra.participacoes.filter(pk=p.pk).exists())
+
+    def test_pessoa_inativa_nao_recebe_novo_vinculo_ativo(self):
+        p = Pessoa.objects.create(instituicao=self.ceal, nome="Inativa", ativo=False)
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("module_add", args=["socios"]), {"pessoa":p.pk, "matricula":"INATIVA",
+            "ingresso":"2026-01-01", "modalidade_contribuicao":"MENSAL", "ativo":"on"})
+        self.assertContains(r, "Reative o cadastro da pessoa")
+        self.assertFalse(Socio.objects.filter(pessoa=p).exists())
+        for tipo, funcao in [("ide","atendido"), ("estudante","estudante"), ("trabalhador","operador")]:
+            r = self.client.post(reverse("module_add", args=["participacoes"]), {"pessoa":p.pk,
+                "grupo":self.grupo.pk, "tipo":tipo, "funcao":funcao, "entrada":"2026-01-01"})
+            self.assertContains(r, "Reative o cadastro da pessoa")
+        self.assertFalse(p.participacoes.exists())
+
+    def test_legado_pessoa_inativa_com_vinculo_pode_ser_reativado(self):
+        Pessoa.objects.filter(pk=self.pessoa.pk).update(ativo=False)  # simula erro da versão anterior
+        self.trabalhador.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            self.trabalhador.save()
+        self.grupo.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            self.grupo.save()
+        self.pessoa.refresh_from_db()
+        self.pessoa.ativo = True
+        self.pessoa.save()
+        self.grupo.save()
+        self.trabalhador.save()

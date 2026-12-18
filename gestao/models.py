@@ -98,6 +98,22 @@ class Pessoa(BaseAtivavel):
         verbose_name="conta de acesso",
     )
 
+    def validate_vinculos(self):
+        if self.ativo or not self.pk:
+            return
+        if Socio.objects.filter(pessoa_id=self.pk, ativo=True).exists():
+            raise ValidationError({"ativo": "Inative primeiro o vínculo de sócio."})
+        if Participacao.objects.filter(pessoa_id=self.pk, saida__isnull=True).exists():
+            raise ValidationError({"ativo": "Encerre primeiro as participações abertas desta pessoa."})
+
+    def clean(self):
+        super().clean()
+        self.validate_vinculos()
+
+    def save(self, *args, **kwargs):
+        self.validate_vinculos()
+        return super().save(*args, **kwargs)
+
     class Meta:
         ordering = ["nome", "pk"]
         constraints = [models.UniqueConstraint(fields=["instituicao", "usuario"], name="pessoa_conta_instituicao_unica")]
@@ -129,6 +145,8 @@ class Socio(BaseAtivavel):
                     raise ValidationError({"ativo": "Inative primeiro o vínculo de trabalhador."})
                 if self.modalidade_contribuicao not in (self.Modalidade.MENSAL, self.Modalidade.ISENTO):
                     raise ValidationError({"modalidade_contribuicao": "Trabalhador ativo deve ser mensal ou isento."})
+        if self.ativo and self.pessoa_id and not Pessoa.objects.filter(pk=self.pessoa_id, ativo=True).exists():
+            raise ValidationError({"pessoa": "Reative o cadastro da pessoa antes de manter um sócio ativo."})
 
     def clean(self):
         super().clean()
@@ -164,6 +182,8 @@ class Trabalhador(BaseAtivavel):
         if self.pk and Trabalhador.objects.filter(pk=self.pk).exclude(socio_id=self.socio_id).exists():
             raise ValidationError({"socio": "O vínculo de sócio não pode ser trocado."})
         if self.ativo:
+            if not Pessoa.objects.filter(pk=self.socio.pessoa_id, ativo=True).exists():
+                raise ValidationError({"socio": "Reative o cadastro da pessoa antes de ativar o trabalhador."})
             if not self.socio.ativo or self.socio.modalidade_contribuicao not in (Socio.Modalidade.MENSAL, Socio.Modalidade.ISENTO):
                 raise ValidationError({"socio": "Escolha um sócio ativo, mensal ou isento."})
             if self.ingresso and self.ingresso < self.socio.ingresso:
@@ -234,7 +254,8 @@ class Grupo(BaseAtivavel):
             # Grupos ativos preexistentes sem responsável permanecem visíveis para regularização.
             if not self.pk or not Grupo.objects.filter(pk=self.pk, ativo=True, responsavel__isnull=True).exists():
                 raise ValidationError({"responsavel": "Informe um dirigente responsável para ativar o grupo."})
-        if self.responsavel_id and not (self.responsavel.ativo and self.responsavel.socio.ativo):
+        if self.responsavel_id and not Trabalhador.objects.filter(pk=self.responsavel_id, ativo=True,
+            socio__ativo=True, socio__pessoa__ativo=True).exists():
             raise ValidationError({"responsavel": "O dirigente deve ser um trabalhador ativo."})
 
     def clean(self):
@@ -293,12 +314,16 @@ class Participacao(BaseInstitucional):
 
     def trabalhador_valido(self):
         return Trabalhador.objects.filter(instituicao_id=self.instituicao_id, socio__instituicao_id=self.instituicao_id,
-            socio__pessoa_id=self.pessoa_id, socio__ativo=True, ativo=True,
+            socio__pessoa_id=self.pessoa_id, socio__pessoa__ativo=True, socio__ativo=True, ativo=True,
             socio__modalidade_contribuicao__in=[Socio.Modalidade.MENSAL, Socio.Modalidade.ISENTO]).exists()
 
     @property
     def pendente_regularizacao(self):
         return self.tipo == self.Tipo.TRABALHADOR and self.saida is None and not self.trabalhador_valido()
+
+    def validate_pessoa(self):
+        if self.saida is None and self.pessoa_id and not Pessoa.objects.filter(pk=self.pessoa_id, ativo=True).exists():
+            raise ValidationError({"pessoa": "Reative o cadastro da pessoa antes de registrar participação aberta."})
 
     def validate_trabalhador(self):
         if self.tipo != self.Tipo.TRABALHADOR or not self.pessoa_id:
@@ -311,11 +336,13 @@ class Participacao(BaseInstitucional):
             raise ValidationError({"pessoa": "Cadastre um trabalhador ativo, vinculado a sócio mensal ou isento desta casa."})
 
     def save(self, *args, **kwargs):
+        self.validate_pessoa()
         self.validate_trabalhador()
         return super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
+        self.validate_pessoa()
         self.validate_trabalhador()
         if self.tipo == self.Tipo.ESTUDANTE and self.funcao != self.Funcao.ESTUDANTE:
             raise ValidationError({"funcao": "Estudante deve ter a função Estudante / participante."})

@@ -24,3 +24,9 @@ Backup obrigatório antes de migrar. Data migration irreversível.
 
 ## Limitações
 Dados fictícios apenas. Compromisso financeiro com vigência/valor, competências, pagamentos, doações e relatórios ficam para v0.5+. Histórico de eventos é básico, não guarda versão integral dos dados; datas de ativação/inativação registram a última ocorrência. Não há histórico completo da troca de dirigente, aprovação de ingresso, frequência ou per-grupo ACL. Participação referencia Pessoa e Grupo; o vínculo de trabalhador é verificado via Sócio, não por FK direta. Não há restrições cruzadas no banco para todos os invariantes; bulk_create, QuerySet.update e SQL direto podem contornar as validações. Para produção, revisar transações concorrentes, acesso, privacidade, auditoria, backups e retenção.
+
+## Correção após teste funcional
+Pessoa não pode ser inativada enquanto tiver sócio ativo ou participação aberta (IDE, estudante ou trabalhador).
+Sócio ativo, trabalhador ativo, dirigente e participação aberta exigem pessoa ativa. Registros já encerrados continuam preservados.
+Se a versão anterior permitiu inativar uma pessoa com vínculo ativo, reative a pessoa pelo portal e repita o teste; o patch não altera automaticamente os dados existentes.
+As validações são de modelo/portal, sem alteração de esquema. A conta de acesso continua independente.

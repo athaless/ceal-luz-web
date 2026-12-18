@@ -132,10 +132,10 @@ def module_form(request, slug, pk=None):
         if field in form.fields:
             form.fields[field].queryset = scoped(request, mod.model._meta.get_field(field).related_model)
     if "responsavel" in form.fields:
-        form.fields["responsavel"].queryset = scoped(request, Trabalhador).filter(ativo=True, socio__ativo=True)
+        form.fields["responsavel"].queryset = scoped(request, Trabalhador).filter(ativo=True, socio__ativo=True, socio__pessoa__ativo=True)
     if "socio" in form.fields:
         form.fields["socio"].queryset = scoped(request, Socio).filter(
-            Q(ativo=True, modalidade_contribuicao__in=["MENSAL", "ISENTO"]) | Q(pk=instance.socio_id))
+            Q(ativo=True, pessoa__ativo=True, modalidade_contribuicao__in=["MENSAL", "ISENTO"]) | Q(pk=instance.socio_id))
         if instance.pk:
             form.fields["socio"].disabled = True
     if "usuario" in form.fields:
