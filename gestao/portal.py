@@ -1,9 +1,10 @@
 """Registry and authorization helpers for the institutional interface."""
 from dataclasses import dataclass
 from django.http import Http404
+from django.db.models import Q
 from django.urls import reverse
 
-from .models import Pessoa, Socio, Atividade, Grupo, Participacao, Instituicao, AcessoInstitucional
+from .models import Pessoa, Socio, Trabalhador, Atividade, Grupo, Participacao, Instituicao, AcessoInstitucional
 
 
 @dataclass(frozen=True)
@@ -25,18 +26,22 @@ MODULOS = {
         (("nome", "Nome"), ("email", "E-mail"), ("telefone", "Telefone"), ("ativo", "Situação")),
         ("nome", "email", "telefone")),
     "socios": Modulo(Socio, "Sócios", "Sócio", "member",
-        ("pessoa", "matricula", "ingresso", "ativo"),
-        (("matricula", "Matrícula"), ("pessoa", "Pessoa"), ("ingresso", "Ingresso"), ("ativo", "Situação")),
+        ("pessoa", "matricula", "ingresso", "modalidade_contribuicao", "ativo"),
+        (("matricula", "Matrícula"), ("pessoa", "Pessoa"), ("ingresso", "Ingresso"), ("modalidade_contribuicao", "Contribuição"), ("ativo", "Situação")),
         ("matricula", "pessoa__nome"), ("pessoa",), (Pessoa,)),
+    "trabalhadores": Modulo(Trabalhador, "Trabalhadores", "Trabalhador", "worker",
+        ("socio", "ingresso", "ativo"),
+        (("socio", "Sócio"), ("ingresso", "Ingresso"), ("ativo", "Situação")),
+        ("socio__pessoa__nome", "socio__matricula"), ("socio", "socio__pessoa"), (Socio,)),
     "atividades": Modulo(Atividade, "Atividades", "Atividade", "activity",
         ("codigo", "nome", "descricao", "ativo"),
         (("codigo", "Código"), ("nome", "Nome"), ("ativo", "Situação")),
         ("codigo", "nome", "descricao")),
     "grupos": Modulo(Grupo, "Grupos de trabalho", "Grupo de trabalho", "group",
-        ("atividade", "nome", "dia_semana", "horario", "modalidade", "ativo"),
+        ("atividade", "nome", "dia_semana", "horario", "modalidade", "responsavel", "ativo"),
         (("nome", "Grupo"), ("atividade", "Atividade"), ("dia_semana", "Dia"), ("horario", "Horário"),
-         ("modalidade", "Modalidade"), ("ativo", "Situação")),
-        ("nome", "atividade__nome", "atividade__codigo"), ("atividade",), (Atividade,)),
+         ("modalidade", "Modalidade"), ("responsavel", "Dirigente"), ("ativo", "Situação")),
+        ("nome", "atividade__nome", "atividade__codigo", "responsavel__socio__pessoa__nome"), ("atividade", "responsavel__socio__pessoa"), (Atividade, Trabalhador)),
     "participacoes": Modulo(Participacao, "Participações", "Participação", "link",
         ("pessoa", "grupo", "tipo", "funcao", "entrada", "saida"),
         (("pessoa", "Pessoa"), ("grupo", "Grupo"), ("tipo", "Tipo"), ("funcao", "Função"),
@@ -52,12 +57,12 @@ def get_module(slug):
 
 
 
-ALL_MODELS = ("pessoa", "socio", "atividade", "grupo", "participacao")
+ALL_MODELS = ("pessoa", "socio", "trabalhador", "atividade", "grupo", "participacao")
 ROLE_RULES = {
     "ADMIN": {m: ("add", "change", "delete", "view") for m in ALL_MODELS},
     "SECRETARIA": {m: ("add", "change", "view") for m in ALL_MODELS},
-    "TESOURARIA": {"pessoa": ("view",), "socio": ("add", "change", "view")},
-    "COORDENADOR": {"pessoa": ("view",), "atividade": ("view",), "grupo": ("view",),
+    "TESOURARIA": {"pessoa": ("view",), "socio": ("add", "change", "view"), "trabalhador": ("add", "change", "view")},
+    "COORDENADOR": {"pessoa": ("view",), "trabalhador": ("view",), "atividade": ("view",), "grupo": ("view",),
                     "participacao": ("add", "change", "view")},
     "USUARIO": {},
 }
@@ -93,6 +98,8 @@ def tenant_context(request):
 
 def can(request, model, action):
     institution, role, _ = tenant_context(request)
+    if model is Trabalhador and action == "delete":
+        return False
     return bool(institution and (role == "SUPER_ADMIN" or
         action in ROLE_RULES.get(role, {}).get(model._meta.model_name, ())))
 
@@ -112,9 +119,17 @@ def scoped(request, model):
     qs = model.objects.filter(instituicao=institution)
     # Defense in depth against inconsistent legacy / manually modified database records.
     for field in model.scope_fields:
-        qs = qs.filter(**{field + "__instituicao": institution})
+        condition = Q(**{field + "__instituicao": institution})
+        if model._meta.get_field(field).null:
+            condition |= Q(**{field + "__isnull": True})
+        qs = qs.filter(condition)
+    if model is Trabalhador:
+        qs = qs.filter(socio__pessoa__instituicao=institution)
+    if model is Grupo:
+        qs = qs.filter(Q(responsavel__isnull=True) | Q(responsavel__socio__instituicao=institution,
+                    responsavel__socio__pessoa__instituicao=institution))
     if model is Participacao:
-        qs = qs.filter(grupo__atividade__instituicao=institution)
+        qs = qs.filter(grupo__in=scoped(request, Grupo))
     return qs
 
 

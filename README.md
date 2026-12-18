@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.3** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -31,11 +31,10 @@ A base SQLite, o ambiente virtual e segredos não devem ser versionados.
 
 ## O que demonstrar
 
-1. Entrar com o superusuário, selecionar a instituição e consultar os cinco cadastros.
-2. Cadastrar uma Pessoa e criar seu vínculo administrativo de Sócio.
-3. Cadastrar uma Atividade e um ou mais Grupos; cada grupo pertence à atividade.
-4. Registrar a Pessoa como IDE (somente função Atendido) ou Trabalhador (qualquer função,
-   inclusive Atendido). Exemplo: Trabalhador/Dirigente em Saúde e Trabalhador/Atendido em Reiki.
+1. Entrar com o superusuário, selecionar a instituição e consultar os seis cadastros.
+2. Cadastrar uma Pessoa e criar seu vínculo administrativo de Sócio, modalidade Mensal ou Isento para trabalhadores.
+3. Cadastrar o Trabalhador vinculado ao Sócio. Cadastrar uma Atividade e um ou mais Grupos ativos com dirigente responsável.
+4. Registrar, quando desejado, a participação nominal como IDE/Atendido, Estudante/Estudante ou Trabalhador (inclusive Atendido ou Estudante).
 5. Pesquisar, filtrar, consultar, adicionar e alterar os cadastros pela interface própria do CEAL/LUZ.
    Abra um Grupo de trabalho para consultar as participações abertas desse grupo.
 6. Encerrar um vínculo preenchendo a data de saída. O histórico permanece.
@@ -50,14 +49,14 @@ Não marque staff ou superusuário para usuários operacionais. Grupos globais d
 v0.2 não concedem acesso na v0.3. Só o superusuário gerencia contas, acessos e o vínculo
 Pessoa–Usuário. Um login pode ter um perfil distinto em cada casa.
 
-| Perfil | Pessoas | Sócios | Atividades | Grupos | Participações |
-|---|---|---|---|---|---|
-| SUPER_ADMIN (superusuário nativo) | CRUD | CRUD | CRUD | CRUD | CRUD |
-| ADMIN | CRUD | CRUD | CRUD | CRUD | CRUD |
-| SECRETARIA | C/R/U | C/R/U | C/R/U | C/R/U | C/R/U |
-| TESOURARIA | R | C/R/U | — | — | — |
-| COORDENADOR | R | — | R | R | C/R/U |
-| USUARIO | — | — | — | — | Apenas os próprios vínculos no dashboard |
+| Perfil | Pessoas | Sócios | Trabalhadores | Atividades | Grupos | Participações |
+|---|---|---|---|---|---|---|
+| SUPER_ADMIN (superusuário nativo) | CRUD | CRUD | C/R/U | CRUD | CRUD | CRUD |
+| ADMIN | CRUD | CRUD | C/R/U | CRUD | CRUD | CRUD |
+| SECRETARIA | C/R/U | C/R/U | C/R/U | C/R/U | C/R/U | C/R/U |
+| TESOURARIA | R | C/R/U | C/R/U | — | — | — |
+| COORDENADOR | R | — | R | R | R | C/R/U |
+| USUARIO | — | — | — | — | — | Apenas os próprios vínculos no dashboard |
 
 C = criar, R = consultar/pesquisar, U = alterar, D = excluir. Os perfis operacionais têm acesso apenas aos módulos autorizados da instituição selecionada,
 ainda não são limitados a grupos de trabalho específicos. O acesso é validado pelo backend Django.
@@ -72,11 +71,11 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.3 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
-Sócios, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
+A POC v0.4 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
-Ainda não há cadastro formal de Trabalhador, dirigente único, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
-auditoria institucional completa ou restrições por grupo de trabalho. O campo ativo dos cadastros de domínio é informativo; para bloquear acesso a uma casa, desative o Acesso institucional, ou desative a conta para bloquear login em todas.
+Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
+auditoria institucional completa ou restrições por grupo de trabalho. O estado ativo de Sócio e Trabalhador é validado nas regras de vínculo; para bloquear acesso a uma casa, desative o Acesso institucional, ou desative a conta para bloquear login em todas.
 Antes de uso real, revisar privacidade, minimização de dados, perfis e escopo, retenção,
 HTTPS, backups, segredos, auditoria e PostgreSQL para concorrência. Não exponha o servidor
 de desenvolvimento nem use dados pessoais reais nesta etapa.
@@ -100,3 +99,21 @@ O superusuário anterior continua válido. Se houver cadastros anteriores, ficar
 são criadas vazias. Nenhum perfil antigo é convertido automaticamente: conceda acesso explícito
 no Admin, se necessário. A migração de dados não é reversível; restaure o backup para voltar à v0.2.
 Veja [detalhes da v0.3](docs/poc-v03.md).
+
+## Atualização da v0.3 para v0.4
+
+Pare o servidor, faça backup do banco, obtenha a branch v0.4 e execute:
+
+```powershell
+git fetch origin
+git switch --track origin/feature/poc-v04
+if (Test-Path db.sqlite3) { Copy-Item db.sqlite3 ("db-backup-v03-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".sqlite3") }
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+A migração preserva os cadastros e não gera cobranças. Revise sócios com modalidade
+A definir, participações antigas pendentes e grupos sem dirigente. Se precisar voltar à
+v0.3, restaure o backup; a migração de dados é irreversível.
+Veja [POC v0.4](docs/poc-v04.md).

@@ -10,7 +10,7 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Atividade, Grupo, Participacao, Pessoa, Socio, Instituicao, AcessoInstitucional, EventoCadastro
+from .models import Atividade, Grupo, Participacao, Pessoa, Socio, Trabalhador, Instituicao, AcessoInstitucional, EventoCadastro
 
 
 class POCTests(TestCase):
@@ -31,10 +31,11 @@ class POCTests(TestCase):
         AcessoInstitucional.objects.create(usuario=cls.comum, instituicao=cls.ceal, perfil="USUARIO")
         cls.pessoa = Pessoa.objects.create(instituicao=cls.ceal, nome="Pessoa de teste", usuario=cls.comum)
         cls.outra = Pessoa.objects.create(instituicao=cls.ceal, nome="Pessoa reservada")
+        cls.socio = Socio.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, matricula="T1", ingresso=date(2026, 1, 1), modalidade_contribuicao="MENSAL")
+        cls.trabalhador = Trabalhador.objects.create(instituicao=cls.ceal, socio=cls.socio, ingresso=date(2026, 1, 1))
         cls.atividade = Atividade.objects.create(instituicao=cls.ceal, codigo="PSE", nome="PSE")
-        cls.grupo = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, nome="PSE-Teste", dia_semana=0)
-        cls.grupo2 = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, nome="Outro Grupo", dia_semana=2)
-        cls.socio = Socio.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, matricula="T1", ingresso=date(2026, 1, 1))
+        cls.grupo = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, responsavel=cls.trabalhador, nome="PSE-Teste", dia_semana=0)
+        cls.grupo2 = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, responsavel=cls.trabalhador, nome="Outro Grupo", dia_semana=2)
         cls.part = Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo, tipo="ide",
                                                 funcao="atendido", entrada=date(2026, 1, 1))
         Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo2, tipo="trabalhador",
@@ -114,16 +115,17 @@ class POCTests(TestCase):
     def test_crud_integrado_portal(self):
         self.client.force_login(self.admin)
         def add(model, data):
-            result = self.client.post(reverse("module_add", args=[{"pessoa":"pessoas","socio":"socios","atividade":"atividades","grupo":"grupos","participacao":"participacoes"}[model]]), data)
+            result = self.client.post(reverse("module_add", args=[{"pessoa":"pessoas","socio":"socios","trabalhador":"trabalhadores","atividade":"atividades","grupo":"grupos","participacao":"participacoes"}[model]]), data)
             if result.status_code != 302:
                 self.fail(f"Cadastro de {model}: {result.status_code} — {result.context['form'].errors}")
         add("pessoa", {"nome": "Cadastro Completo", "ativo": "on"})
         p = Pessoa.objects.get(nome="Cadastro Completo")
-        add("socio", {"pessoa": p.pk, "matricula": "C1", "ingresso": "16/12/2026", "ativo": "on"})
+        add("socio", {"pessoa": p.pk, "matricula": "C1", "ingresso": "16/12/2026", "modalidade_contribuicao": "MENSAL", "ativo": "on"})
+        add("trabalhador", {"socio": p.socio.pk, "ingresso": "16/12/2026", "ativo": "on"})
         add("atividade", {"codigo": "AUTOCON", "nome": "Autoconhecimento", "ativo": "on"})
         a = Atividade.objects.get(codigo="AUTOCON")
         add("grupo", {"atividade": a.pk, "nome": "AUTOCON-SABADO-9h30",
-                      "dia_semana": 5, "horario": "09:30", "modalidade": "presencial", "ativo": "on"})
+                      "dia_semana": 5, "horario": "09:30", "modalidade": "presencial", "responsavel": p.socio.trabalhador.pk, "ativo": "on"})
         g = Grupo.objects.get(nome="AUTOCON-SABADO-9h30")
         add("participacao", {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador",
                               "funcao": "operador", "entrada": "16/12/2026"})
@@ -148,7 +150,7 @@ class POCTests(TestCase):
 
     def test_trabalhador_pode_ser_atendido_em_outro_grupo(self):
         reiki = Atividade.objects.create(instituicao=self.ceal, codigo="REIKI", nome="Reiki")
-        grupo = Grupo.objects.create(instituicao=self.ceal, atividade=reiki, nome="REIKI-TESTE", dia_semana=3)
+        grupo = Grupo.objects.create(instituicao=self.ceal, atividade=reiki, responsavel=self.trabalhador, nome="REIKI-TESTE", dia_semana=3)
         self.client.force_login(self.admin)
         resposta = self.client.post(reverse("module_add", args=["participacoes"]), {
             "pessoa": self.pessoa.pk, "grupo": grupo.pk, "tipo": "trabalhador",
@@ -161,6 +163,8 @@ class POCTests(TestCase):
         self.assertTrue(self.pessoa.participacoes.filter(tipo="trabalhador", funcao="operador").exists())
 
     def test_todas_funcoes_trabalhador_e_somente_atendido_ide(self):
+        socio = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra, matricula="OUTRA", ingresso=date(2026, 1, 1), modalidade_contribuicao="ISENTO")
+        Trabalhador.objects.create(instituicao=self.ceal, socio=socio, ingresso=date(2026, 1, 1))
         for funcao in Participacao.Funcao.values:
             with self.subTest(funcao=funcao):
                 p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2, tipo="trabalhador",
@@ -233,13 +237,14 @@ class POCTests(TestCase):
         p = Pessoa.objects.get(nome="Visitante Fictício")
         self.assertEqual(self.client.post(reverse("module_add", args=["socios"]),
                          {"pessoa": p.pk, "matricula": "PORTAL", "ingresso": "2026-01-01",
-                          "ativo": "on"}).status_code, 302)
+                          "modalidade_contribuicao": "ISENTO", "ativo": "on"}).status_code, 302)
+        self.assertEqual(self.client.post(reverse("module_add", args=["trabalhadores"]), {"socio": p.socio.pk, "ingresso": "2026-01-01", "ativo": "on"}).status_code, 302)
         self.assertEqual(self.client.post(reverse("module_add", args=["atividades"]),
                          {"codigo": "REIKI", "nome": "Reiki", "ativo": "on"}).status_code, 302)
         a = Atividade.objects.get(codigo="REIKI")
         self.assertEqual(self.client.post(reverse("module_add", args=["grupos"]),
                          {"atividade": a.pk, "nome": "REIKI-TESTE", "dia_semana": 1,
-                          "horario": "21:00", "modalidade": "presencial", "ativo": "on"}).status_code, 302)
+                          "horario": "21:00", "modalidade": "presencial", "responsavel": p.socio.trabalhador.pk, "ativo": "on"}).status_code, 302)
         g = Grupo.objects.get(nome="REIKI-TESTE")
         url = reverse("module_add", args=["participacoes"])
         data = {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador", "funcao": "atendido",
@@ -288,7 +293,7 @@ class POCTests(TestCase):
     def test_isolamento_listas_urls_e_formularios(self):
         outra = Pessoa.objects.create(instituicao=self.luz, nome="Segredo LUZ")
         atividade = Atividade.objects.create(instituicao=self.luz, codigo="PSE", nome="Outro PSE")
-        grupo = Grupo.objects.create(instituicao=self.luz, atividade=atividade, nome="Grupo LUZ", dia_semana=0)
+        grupo = Grupo.objects.create(instituicao=self.luz, atividade=atividade, nome="Grupo LUZ", dia_semana=0, ativo=False)
         Participacao.objects.create(instituicao=self.luz, pessoa=outra, grupo=grupo,
                                      tipo="ide", funcao="atendido", entrada=date(2026, 1, 1))
         self.client.force_login(self.admin)
@@ -342,3 +347,116 @@ class POCTests(TestCase):
         self.assertEqual(self.client.post(edit, {"nome": "Auditada", "ativo": "on"}).status_code, 302)
         self.assertEqual(set(EventoCadastro.objects.filter(instituicao=self.ceal, modelo="pessoa",
             registro_id=obj.pk).values_list("evento", flat=True)), {"criacao", "inativacao", "ativacao"})
+
+    def test_trabalhador_requer_socio_ativo_mensal_ou_isento(self):
+        s = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra, matricula="ESP", ingresso=date(2026, 1, 1),
+                                 modalidade_contribuicao="ESPONTANEA")
+        with self.assertRaises(ValidationError):
+            Trabalhador.objects.create(instituicao=self.ceal, socio=s, ingresso=s.ingresso)
+        s.modalidade_contribuicao = "ISENTO"
+        s.ativo = False
+        s.save()
+        with self.assertRaises(ValidationError):
+            Trabalhador.objects.create(instituicao=self.ceal, socio=s, ingresso=s.ingresso)
+        s.ativo = True
+        s.save()
+        w = Trabalhador.objects.create(instituicao=self.ceal, socio=s, ingresso=s.ingresso)
+        self.assertTrue(w.ativo)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Trabalhador.objects.create(instituicao=self.ceal, socio=s, ingresso=s.ingresso)
+
+    def test_inativar_socio_ou_mudar_modalidade_com_trabalhador_ativo(self):
+        self.socio.ativo = False
+        with self.assertRaises(ValidationError):
+            self.socio.save()
+        self.socio.ativo = True
+        self.socio.modalidade_contribuicao = "ESPONTANEA"
+        with self.assertRaises(ValidationError):
+            self.socio.save()
+
+    def test_desligamento_e_reativacao_preservam_socio_e_historico(self):
+        w = self.trabalhador
+        self.client.force_login(self.admin)
+        edit = reverse("module_edit", args=["trabalhadores", w.pk])
+        data = {"socio": w.socio_id, "ingresso": "2026-01-01"}
+        self.assertContains(self.client.post(edit, data), "Substitua ou retire")
+        for g in (self.grupo, self.grupo2):
+            g.ativo = False
+            g.responsavel = None
+            g.save()
+        self.assertContains(self.client.post(edit, data), "Encerre as participações")
+        p = Participacao.objects.get(pessoa=self.pessoa, tipo="trabalhador")
+        p.saida = date(2026, 12, 18)
+        p.save()
+        self.assertEqual(self.client.post(edit, data).status_code, 302)
+        w.refresh_from_db()
+        self.assertFalse(w.ativo)
+        self.assertIsNotNone(w.data_inativacao)
+        self.socio.refresh_from_db()
+        self.assertTrue(self.socio.ativo)
+        self.assertEqual(self.client.post(edit, {**data, "ativo": "on"}).status_code, 302)
+        w.refresh_from_db()
+        self.assertTrue(w.ativo)
+        self.assertIsNotNone(w.data_inativacao)
+        self.assertEqual(set(EventoCadastro.objects.filter(modelo="trabalhador", registro_id=w.pk).values_list("evento", flat=True)),
+                         {"inativacao", "ativacao"})
+        self.assertEqual(self.client.post(reverse("module_delete", args=["trabalhadores", w.pk])).status_code, 403)
+
+    def test_dirigente_um_por_grupo_e_pode_responder_varios(self):
+        self.assertEqual(self.trabalhador.grupos_responsavel.count(), 2)
+        with self.assertRaises(ValidationError):
+            Grupo.objects.create(instituicao=self.ceal, atividade=self.atividade, nome="Sem responsável", dia_semana=1)
+        g = Grupo.objects.create(instituicao=self.ceal, atividade=self.atividade, nome="Inativo", dia_semana=1, ativo=False)
+        g.ativo = True
+        with self.assertRaises(ValidationError):
+            g.save()
+        g.responsavel = self.trabalhador
+        g.save()
+        self.assertEqual(g.responsavel_id, self.trabalhador.pk)
+
+    def test_trabalhador_e_dirigente_nao_cruzam_instituicoes(self):
+        outra = Pessoa.objects.create(instituicao=self.luz, nome="Pessoa LUZ")
+        s = Socio.objects.create(instituicao=self.luz, pessoa=outra, matricula="T1", ingresso=date(2026, 1, 1),
+                                 modalidade_contribuicao="ISENTO")
+        w = Trabalhador.objects.create(instituicao=self.luz, socio=s, ingresso=s.ingresso)
+        with self.assertRaises(ValidationError):
+            Trabalhador.objects.create(instituicao=self.ceal, socio=s, ingresso=s.ingresso)
+        with self.assertRaises(ValidationError):
+            Grupo.objects.create(instituicao=self.ceal, atividade=self.atividade, nome="Inválido", dia_semana=1, responsavel=w)
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(reverse("module_list", args=["trabalhadores"])), "Pessoa LUZ")
+        self.assertEqual(self.client.get(reverse("module_detail", args=["trabalhadores", w.pk])).status_code, 404)
+        r = self.client.post(reverse("module_add", args=["grupos"]), {"atividade": self.atividade.pk,
+            "nome":"Inválido", "dia_semana":1, "modalidade":"presencial", "ativo":"on", "responsavel":w.pk})
+        self.assertIn("responsavel", r.context["form"].errors)
+
+    def test_participacao_estudante_e_trabalhador_sem_vinculo(self):
+        p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
+                         tipo="trabalhador", funcao="atendido", entrada=date(2026, 1, 1))
+        with self.assertRaises(ValidationError):
+            p.save()
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["participacoes"])
+        data = {"pessoa":self.outra.pk, "grupo":self.grupo2.pk, "tipo":"estudante", "funcao":"estudante", "entrada":"2026-01-01"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertContains(self.client.post(url, {**data, "funcao":"dirigente"}), "Estudante deve ter a função")
+        self.assertContains(self.client.post(url, {**data, "tipo":"trabalhador", "funcao":"operador"}), "Cadastre um trabalhador ativo")
+
+    def test_registro_legado_sem_socio_pode_ser_encerrado(self):
+        p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
+                         tipo="trabalhador", funcao="operador", entrada=date(2026, 1, 1))
+        Participacao.objects.bulk_create([p])  # simula registro preexistente da v0.3
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("module_list", args=["participacoes"])), "Regularizar vínculo")
+        p.saida = date(2026, 12, 18)
+        p.save()
+        self.assertFalse(p.pendente_regularizacao)
+
+    def test_perfis_trabalhador(self):
+        self.client.force_login(self.tesouraria)
+        self.assertEqual(self.client.get(reverse("module_add", args=["trabalhadores"])).status_code, 200)
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.get(reverse("module_list", args=["trabalhadores"])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("module_add", args=["trabalhadores"])).status_code, 403)
+        self.client.force_login(self.comum)
+        self.assertEqual(self.client.get(reverse("module_list", args=["trabalhadores"])).status_code, 403)

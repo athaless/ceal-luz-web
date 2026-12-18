@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from gestao.models import Atividade, Grupo, Participacao, Pessoa, Socio, Instituicao
+from gestao.models import Atividade, Grupo, Participacao, Pessoa, Socio, Trabalhador, Instituicao
 
 
 class Command(BaseCommand):
@@ -27,7 +27,14 @@ class Command(BaseCommand):
         outra, _ = Pessoa.objects.get_or_create(
             instituicao=instituicao, email="participante.demo@example.invalid", defaults={"nome": "Participante Demonstração"},
         )
-        Socio.objects.get_or_create(instituicao=instituicao, pessoa=pessoa, defaults={"matricula": "DEMO-001", "ingresso": inicio})
+        socio, _ = Socio.objects.get_or_create(instituicao=instituicao, pessoa=pessoa, defaults={
+            "matricula": "DEMO-001", "ingresso": inicio, "modalidade_contribuicao": "MENSAL"})
+        if not socio.ativo or socio.modalidade_contribuicao not in ("MENSAL", "ISENTO"):
+            raise CommandError("Regularize o sócio de demonstração antes de executar o seed.")
+        trabalhador, _ = Trabalhador.objects.get_or_create(instituicao=instituicao, socio=socio,
+            defaults={"ingresso": max(inicio, socio.ingresso)})
+        if not trabalhador.ativo:
+            raise CommandError("Trabalhador de demonstração inativo; não será reativado automaticamente.")
         grupos = []
         for codigo, nome, grupo, dia, hora in [
             ("PSE", "PSE", "PSE-SEGUNDA-19h30", 0, time(19, 30)),
@@ -36,14 +43,14 @@ class Command(BaseCommand):
         ]:
             atividade, _ = Atividade.objects.get_or_create(instituicao=instituicao, codigo=codigo, defaults={"nome": nome})
             g, _ = Grupo.objects.get_or_create(instituicao=instituicao, nome=grupo, defaults={
-                "atividade": atividade, "dia_semana": dia, "horario": hora,
+                "atividade": atividade, "dia_semana": dia, "horario": hora, "responsavel": trabalhador,
             })
             grupos.append(g)
         for p, g, tipo, funcao in [
             (pessoa, grupos[0], "ide", "atendido"),
             (pessoa, grupos[1], "ide", "atendido"),
             (pessoa, grupos[2], "trabalhador", "operador"),
-            (outra, grupos[2], "ide", "atendido"),
+            (outra, grupos[2], "estudante", "estudante"),
         ]:
             Participacao.objects.get_or_create(
                 instituicao=instituicao, pessoa=p, grupo=g, tipo=tipo, funcao=funcao, saida=None,
