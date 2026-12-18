@@ -4,7 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -13,8 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from .models import Pessoa, Socio, Atividade, Grupo, Participacao, EventoCadastro
-from .portal import MODULOS, get_module, can, can_view, can_write, scoped, tenant_context, instituicoes_disponiveis
+from .models import Pessoa, Socio, Trabalhador, Atividade, Grupo, Participacao, EventoCadastro
+from .portal import MODULOS, get_module, module_enabled, can, can_view, can_write, scoped, tenant_context, instituicoes_disponiveis
 
 
 def dashboard(request):
@@ -33,6 +33,7 @@ def dashboard(request):
     grupos = scoped(request, Grupo).filter(ativo=True).select_related("atividade")[:6] if can_view(request, Grupo) else []
     return render(request, "home.html", {
         "cards": cards, "pessoais": pessoais, "grupos": grupos,
+        "show_pessoais": module_enabled(request, Participacao),
         "perfis": [tenant_context(request)[1]] if tenant_context(request)[1] else [],
     })
 
@@ -40,6 +41,8 @@ def dashboard(request):
 def display_value(obj, field):
     method = getattr(obj, f"get_{field}_display", None)
     value = method() if method else getattr(obj, field)
+    if field == "responsavel" and value is None:
+        return "Pendente de definição"
     if isinstance(value, bool):
         return "Ativo" if value else "Inativo"
     if isinstance(value, date):
@@ -52,6 +55,7 @@ def display_value(obj, field):
 def _rows(queryset, mod):
     return [{
         "pk": obj.pk,
+        "pendente": isinstance(obj, Participacao) and obj.pendente_regularizacao,
         "cells": [{"value": display_value(obj, field),
                    "badge": field == "ativo" or field == "tipo",
                    "inactive": field == "ativo" and not obj.ativo}
@@ -128,6 +132,13 @@ def module_form(request, slug, pk=None):
     for field in mod.model.scope_fields:
         if field in form.fields:
             form.fields[field].queryset = scoped(request, mod.model._meta.get_field(field).related_model)
+    if "responsavel" in form.fields:
+        form.fields["responsavel"].queryset = scoped(request, Trabalhador).filter(ativo=True, socio__ativo=True, socio__pessoa__ativo=True)
+    if "socio" in form.fields:
+        form.fields["socio"].queryset = scoped(request, Socio).filter(
+            Q(ativo=True, pessoa__ativo=True, modalidade_contribuicao__in=["MENSAL", "ISENTO"]) | Q(pk=instance.socio_id))
+        if instance.pk:
+            form.fields["socio"].disabled = True
     if "usuario" in form.fields:
         form.fields["usuario"].queryset = get_user_model().objects.filter(
             Q(acessoinstitucional__instituicao=institution, acessoinstitucional__ativo=True) |
@@ -147,6 +158,8 @@ def module_form(request, slug, pk=None):
                     modelo=mod.model._meta.model_name, registro_id=saved.pk,
                     evento="criacao" if obj is None else ("ativacao" if "ativo" in form.changed_data and saved.ativo else
                                                          "inativacao" if "ativo" in form.changed_data else "alteracao"))
+        except ValidationError as exc:
+            form.add_error(None, "; ".join(exc.messages))
         except IntegrityError:
             form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente.")
         else:
@@ -166,6 +179,9 @@ def module_detail(request, slug, pk):
     fields = [{"label": mod.model._meta.get_field(field).verbose_name.capitalize(),
                "value": display_value(obj, field)} for field in mod.fields
               if field != "usuario" or request.user.is_superuser]
+    if isinstance(obj, Trabalhador):
+        for field, label in [("data_ativacao", "Última ativação"), ("data_inativacao", "Última inativação")]:
+            fields.append({"label": label, "value": display_value(obj, field)})
     roster = None
     if mod.model is Grupo and can_view(request, Participacao):
         roster = scoped(request, Participacao).filter(grupo=obj, saida__isnull=True).select_related("pessoa").order_by("tipo", "pessoa__nome")
