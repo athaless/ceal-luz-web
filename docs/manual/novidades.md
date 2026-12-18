@@ -1,5 +1,9 @@
 # Novidades da versão
 
+## v0.4.5
+
+- Tipo de atividade no cadastro de grupos volta a ser uma lista de seleção tradicional, com opções da instituição ativa. Os demais autocompletes permanecem.
+
 ## v0.4.4
 
 - Pesquisa nos campos de seleção de Pessoa, Sócio, Dirigente, Atividade, Grupo e conta de acesso (quando autorizado).

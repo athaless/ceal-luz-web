@@ -118,3 +118,5 @@ Não implementar presença, cadastro obrigatório de IDEs/estudantes, biblioteca
 - RN-SEL-001 — Pesquisa e seleção de vínculos respeitam instituição ativa, perfil, módulo liberado e critérios do formulário; a seleção é revalidada no backend.
 - RN-SEL-002 — Seletores dinâmicos consultam resultados limitados e não carregam o cadastro inteiro. Campos com opções fixas continuam listas simples.
 - RN-SEL-003 — Busca por matrícula só é oferecida em campos/perfis com acesso autorizado à informação.
+
+- RN-SEL-004 — Listas de referência de baixo volume, como Tipo de atividade, usam seleção tradicional; sempre restritas à instituição e validadas no backend.

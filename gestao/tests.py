@@ -832,3 +832,22 @@ class POCTests(TestCase):
         row = next(r for r in self.client.get(url, params).json()["results"] if r["id"] == self.pessoa.pk)
         self.assertNotIn("Matrícula", row["detail"])
         self.assertNotIn("T1", row["label"])
+
+    def test_grupo_atividade_combo_tradicional_com_isolamento(self):
+        atividade_luz = Atividade.objects.create(instituicao=self.luz, codigo="LZ", nome="Atividade exclusiva LUZ")
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["grupos"])
+        response = self.client.get(url)
+        campo = response.context["form"].fields["atividade"]
+        self.assertNotIn("data-lookup", campo.widget.attrs)
+        self.assertContains(response, self.atividade.nome)
+        self.assertNotContains(response, atividade_luz.nome)
+        self.assertIn("data-lookup", response.context["form"].fields["responsavel"].widget.attrs)
+        endpoint = reverse("autocomplete_lookup", args=["grupos", "atividade"])
+        self.assertEqual(self.client.get(endpoint, {"instituicao":self.ceal.pk, "q":"PSE"}).status_code, 404)
+        dados = {"atividade":atividade_luz.pk, "nome":"Grupo fictício", "dia_semana":1,
+                 "modalidade":"presencial", "responsavel":self.trabalhador.pk, "ativo":"on"}
+        self.assertIn("atividade", self.client.post(url, dados).context["form"].errors)
+        self.assertFalse(Grupo.objects.filter(nome="Grupo fictício").exists())
+        self.assertEqual(self.client.post(url, {**dados, "atividade":self.atividade.pk}).status_code, 302)
+        self.assertEqual(Grupo.objects.get(nome="Grupo fictício").atividade_id, self.atividade.pk)

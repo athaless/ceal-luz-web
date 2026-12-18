@@ -23,7 +23,6 @@ FIELDS = {
     ("pessoas", "usuario"): ("username", "first_name", "last_name"),
     ("socios", "pessoa"): ("nome",),
     ("trabalhadores", "socio"): ("pessoa__nome", "matricula"),
-    ("grupos", "atividade"): ("nome", "codigo"),
     ("grupos", "responsavel"): ("socio__pessoa__nome", "socio__matricula"),
     ("participacoes", "pessoa"): ("nome",),
     ("participacoes", "grupo"): ("nome", "atividade__nome", "atividade__codigo"),
