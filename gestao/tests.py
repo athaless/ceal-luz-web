@@ -725,3 +725,110 @@ class POCTests(TestCase):
         self.assertNotContains(response, "<th scope=\"col\">Tipo</th>")
         self.assertNotContains(self.client.get(reverse("module_detail", args=["grupos", self.grupo.pk])), "<th>Tipo</th>")
         self.assertNotContains(self.client.get(reverse("module_detail", args=["participacoes", self.part.pk])), "<dt>Tipo</dt>")
+
+    def test_autocomplete_paginacao_200_nomes_sem_acentos(self):
+        Pessoa.objects.bulk_create([Pessoa(instituicao=self.ceal, nome=f"Áless Pessoa {i:03d}") for i in range(200)])
+        Pessoa.objects.create(instituicao=self.luz, nome="Áless Pessoa Confidencial")
+        self.client.force_login(self.admin)
+        url = reverse("autocomplete_lookup", args=["participacoes", "pessoa"])
+        params = {"instituicao": self.ceal.pk, "q": "ALE"}
+        all_ids = []
+        for page in range(1, 11):
+            result = self.client.get(url, {**params, "page": page})
+            self.assertEqual(result.status_code, 200)
+            data = result.json()
+            self.assertEqual(len(data["results"]), 20)
+            self.assertEqual(data["more"], page < 10)
+            self.assertNotIn("Confidencial", result.content.decode())
+            all_ids.extend(row["id"] for row in data["results"])
+            self.assertIn("no-store", result.headers["Cache-Control"])
+        self.assertEqual(len(set(all_ids)), 200)
+        self.assertEqual(self.client.get(url, {**params, "page": 11}).json()["results"], [])
+        self.assertEqual(self.client.get(url, {**params, "q": "al"}).json()["results"], [])
+        self.assertEqual(self.client.get(url, {**params, "page": -1}).status_code, 400)
+        self.assertEqual(self.client.get(url, {**params, "q": "a" * 121}).status_code, 400)
+
+    def test_autocomplete_autorizacao_e_contexto(self):
+        url = reverse("autocomplete_lookup", args=["participacoes", "pessoa"])
+        params = {"instituicao": self.ceal.pk, "q": "Pessoa"}
+        self.assertEqual(self.client.get(url, params).status_code, 302)
+        self.client.force_login(self.comum)
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+        self.client.force_login(self.tesouraria)
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.get(url, params).status_code, 200)
+        self.assertEqual(self.client.get(url, {**params, "instituicao": self.luz.pk}).status_code, 403)
+        self.assertEqual(self.client.get(url, {**params, "registro": 999999}).status_code, 404)
+        self.assertEqual(self.client.get(url, {**params, "modo": "filtro"}).status_code, 403)
+        bad = reverse("autocomplete_lookup", args=["participacoes", "instituicao"])
+        self.assertEqual(self.client.get(bad, params).status_code, 404)
+        self.assertEqual(self.client.post(url, params).status_code, 405)
+        InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=Modulo.objects.get(codigo="participacoes"), habilitado=False)
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+
+    def test_autocomplete_matricula_e_elegibilidade(self):
+        pessoa = Pessoa.objects.create(instituicao=self.ceal, nome="Pessoa sem trabalho")
+        Socio.objects.create(instituicao=self.ceal, pessoa=pessoa, matricula="MATRICULA-TESTE",
+                            ingresso=date(2026, 1, 1), modalidade_contribuicao="ESPONTANEA")
+        params = {"instituicao": self.ceal.pk}
+        url = reverse("autocomplete_lookup", args=["participacoes", "pessoa"])
+        self.client.force_login(self.admin)
+        data = self.client.get(url, {**params, "q":"matricula-teste"}).json()
+        self.assertEqual([p["id"] for p in data["results"]], [pessoa.pk])
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.get(url, {**params, "q":"matricula-teste"}).json()["results"], [])
+        self.client.force_login(self.admin)
+        socios = reverse("autocomplete_lookup", args=["trabalhadores", "socio"])
+        self.assertEqual(self.client.get(socios, {**params, "q":"sem trabalho"}).json()["results"], [])
+        resp = reverse("autocomplete_lookup", args=["grupos", "responsavel"])
+        self.assertEqual(self.client.get(resp, {**params, "q":"Pessoa"}).json()["results"][0]["id"], self.trabalhador.pk)
+        self.trabalhador.ativo = False
+        Trabalhador.objects.filter(pk=self.trabalhador.pk).update(ativo=False)
+        self.assertEqual(self.client.get(resp, {**params, "q":"Pessoa"}).json()["results"], [])
+
+    def test_autocomplete_form_nao_carrega_todas_opcoes_e_preserva_selecao(self):
+        Pessoa.objects.bulk_create([Pessoa(instituicao=self.ceal, nome=f"Pessoa volumosa {i:03d}") for i in range(200)])
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["participacoes"])
+        response = self.client.get(url)
+        self.assertContains(response, "data-lookup")
+        self.assertNotContains(response, "Pessoa volumosa")
+        self.assertNotContains(response, self.outra.nome)
+        edit = self.client.get(reverse("module_edit", args=["participacoes", self.part.pk]))
+        self.assertContains(edit, self.pessoa.nome)
+        self.assertNotContains(edit, "Pessoa volumosa")
+        invalid = self.client.post(url, {"pessoa":self.outra.pk, "grupo":self.grupo.pk, "funcao":"operador", "entrada":"2026-01-01"})
+        self.assertContains(invalid, "Cadastre um trabalhador ativo")
+        self.assertContains(invalid, self.outra.nome)
+        self.assertNotContains(invalid, "Pessoa volumosa")
+        self.assertEqual(self.client.post(url, {"pessoa":self.outra.pk, "grupo":self.grupo2.pk, "funcao":"atendido", "entrada":"2026-01-01"}).status_code, 302)
+
+    def test_autocomplete_filtro_grupo_e_usuario_protegido(self):
+        self.client.force_login(self.coord)
+        url = reverse("autocomplete_lookup", args=["participacoes", "grupo"])
+        params = {"instituicao":self.ceal.pk, "q":"Outro", "modo":"filtro"}
+        self.assertEqual(self.client.get(url, params).json()["results"][0]["id"], self.grupo2.pk)
+        r = self.client.get(reverse("module_list", args=["participacoes"]), {"grupo":self.grupo2.pk})
+        self.assertContains(r, self.grupo2.nome)
+        self.assertNotContains(r, self.grupo.nome)
+        self.client.force_login(self.admin)
+        users = reverse("autocomplete_lookup", args=["pessoas", "usuario"])
+        self.assertEqual(self.client.get(users, {"instituicao": self.ceal.pk, "q":"comum"}).status_code, 403)
+
+    def test_autocomplete_estilo_versionado_e_resultado_estruturado(self):
+        from django.contrib.staticfiles import finders
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("module_add", args=["participacoes"]))
+        self.assertContains(page, "autocomplete.css?v=044-2")
+        self.assertContains(page, "autocomplete.js?v=044-2")
+        self.assertTrue(finders.find("gestao/autocomplete.css"))
+        url = reverse("autocomplete_lookup", args=["participacoes", "pessoa"])
+        params = {"instituicao": self.ceal.pk, "q": "Pessoa"}
+        row = next(r for r in self.client.get(url, params).json()["results"] if r["id"] == self.pessoa.pk)
+        self.assertEqual(row["title"], self.pessoa.nome)
+        self.assertIn("Matrícula: T1", row["detail"])
+        self.client.force_login(self.coord)
+        row = next(r for r in self.client.get(url, params).json()["results"] if r["id"] == self.pessoa.pk)
+        self.assertNotIn("Matrícula", row["detail"])
+        self.assertNotIn("T1", row["label"])

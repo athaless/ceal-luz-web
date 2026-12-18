@@ -1,5 +1,12 @@
 # Novidades da versão
 
+## v0.4.4
+
+- Pesquisa nos campos de seleção de Pessoa, Sócio, Dirigente, Atividade, Grupo e conta de acesso (quando autorizado).
+- Digite pelo menos três caracteres do nome ou código/matrícula aplicável; acentos e maiúsculas não interferem.
+- Os resultados chegam em páginas de até 20; clique em Carregar mais ou refine a busca.
+- Permissões institucionais e validações de vínculo preservadas; nenhum novo cadastro ou migration.
+
 ## v0.4.3
 
 - Participações simplificadas: basta escolher a função no grupo.

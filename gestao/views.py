@@ -13,6 +13,7 @@ from django.http import JsonResponse
 from django.utils.dateparse import parse_date
 from django.views.decorators.cache import never_cache
 from .forms import SocioForm
+from .autocomplete import FIELDS, configure_field
 from .matriculas import sugerir_matricula
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -80,7 +81,7 @@ def module_list(request, slug):
     status = request.GET.get("status", "")
     funcao = request.GET.get("funcao", "")
     grupo = request.GET.get("grupo", "")
-    grupos = []
+    grupo_filtro = None
     if query:
         condition = Q()
         for field in mod.search:
@@ -92,9 +93,13 @@ def module_list(request, slug):
         if funcao in Participacao.Funcao.values:
             qs = qs.filter(funcao=funcao)
         if can_view(request, Grupo):
-            grupos = scoped(request, Grupo)
             if grupo.isdecimal() and len(grupo) <= 18:
                 qs = qs.filter(grupo_id=int(grupo))
+            filter_form = forms.Form(initial={"grupo": grupo})
+            filter_form.fields["grupo"] = forms.ModelChoiceField(queryset=Grupo.objects.none(), required=False, empty_label="Todos")
+            institution, _, _ = tenant_context(request)
+            configure_field(request, slug, "grupo", filter_form.fields["grupo"], mod.model(instituicao=institution), filter_mode=True)
+            grupo_filtro = filter_form["grupo"]
     elif status in ("active", "inactive"):
         qs = qs.filter(ativo=status == "active")
     page = Paginator(qs, 20).get_page(request.GET.get("page"))
@@ -103,7 +108,7 @@ def module_list(request, slug):
     return render(request, "gestao/list.html", {
         "mod": mod, "slug": slug, "rows": _rows(page, mod), "page_obj": page,
         "q": query, "status": status, "funcao": funcao, "grupo": grupo,
-        "funcoes": Participacao.Funcao.choices, "grupos": grupos, "paginacao": params.urlencode(),
+        "funcoes": Participacao.Funcao.choices, "grupo_filtro": grupo_filtro, "paginacao": params.urlencode(),
         "can_add": can_write(request, mod, "add"),
         "can_edit": can_write(request, mod, "change"),
         "can_delete": can(request, mod.model, "delete"),
@@ -131,20 +136,11 @@ def module_form(request, slug, pk=None):
     institution, _, _ = tenant_context(request)
     instance = obj or mod.model(instituicao=institution)
     form = Form(request.POST if request.method == "POST" else None, instance=instance)
-    for field in mod.model.scope_fields:
-        if field in form.fields:
-            form.fields[field].queryset = scoped(request, mod.model._meta.get_field(field).related_model)
-    if "responsavel" in form.fields:
-        form.fields["responsavel"].queryset = scoped(request, Trabalhador).filter(ativo=True, socio__ativo=True, socio__pessoa__ativo=True)
-    if "socio" in form.fields:
-        form.fields["socio"].queryset = scoped(request, Socio).filter(
-            Q(ativo=True, pessoa__ativo=True, modalidade_contribuicao__in=["MENSAL", "ISENTO"]) | Q(pk=instance.socio_id))
-        if instance.pk:
-            form.fields["socio"].disabled = True
-    if "usuario" in form.fields:
-        form.fields["usuario"].queryset = get_user_model().objects.filter(
-            Q(acessoinstitucional__instituicao=institution, acessoinstitucional__ativo=True) |
-            Q(is_superuser=True), is_active=True).distinct()
+    for field, form_field in form.fields.items():
+        if (slug, field) in FIELDS:
+            if field == "socio" and instance.pk:
+                form_field.disabled = True
+            configure_field(request, slug, field, form_field, instance)
     if request.method == "POST" and request.POST.get("instituicao_contexto", str(institution.pk)) != str(institution.pk):
         raise PermissionDenied
     if request.method == "POST" and form.is_valid():

@@ -15,3 +15,5 @@ Não é permitido cadastrar novamente a mesma pessoa, grupo e função enquanto 
 Para encerrar o vínculo, preencha a data de saída, não anterior à entrada. Registros antigos com função de trabalho sem vínculo formal podem ser regularizados ou encerrados. Ao deixar de trabalhar na casa, a pessoa pode continuar frequentando grupos como atendido ou estudante.
 
 Participação é o vínculo com o grupo, não uma confirmação de presença em cada encontro.
+
+Para localizar uma pessoa ou grupo, digite três ou mais caracteres e selecione o resultado. Se necessário, clique em Carregar mais.

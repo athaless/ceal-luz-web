@@ -1,6 +1,6 @@
 # Arquitetura do Sistema CEAL / LUZ
 
-**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.3 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
+**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.4 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
 
 ## Decisão: multi-tenant
 
@@ -95,3 +95,8 @@ unicidade e gatilhos SQLite (migration 0009). Veja [v0.4.2](poc-v042.md).
 ### Participações — v0.4.3
 
 Pessoa, Sócio, Trabalhador e Participação permanecem entidades distintas. A função determina a natureza do vínculo com o grupo, sem Tipo editável. O tipo antigo é mantido em campo histórico interno. Veja [POC v0.4.3](poc-v043.md).
+
+
+### Seleção pesquisável — v0.4.4
+
+Widget reutilizável SearchSelect e endpoint GET com allowlist por módulo/campo, verificação da instituição ativa, ação e permissões sobre o modelo relacionado. O mesmo queryset é empregado no formulário e na busca; o ModelChoiceField valida o ID recebido. Resultados paginados (20 + 1 para detectar próxima página), com ordenação prefixo/nome/ID e normalização Unicode SQLite. Não há migration. Veja [POC v0.4.4](poc-v044.md).
