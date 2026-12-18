@@ -33,18 +33,3 @@ label{display:block;font-size:13px;font-weight:650;margin-bottom:7px}input:not([
 .help-article pre{overflow:auto;background:#edf2ef;padding:1rem}
 #suggest-matricula{align-self:flex-start;margin-top:6px}
 #matricula-status{display:block;min-height:1em}
-
-/* Remote autocomplete */
-.lookup { position: relative; min-width: 0; }
-.lookup-input { display: flex; align-items: center; gap: .4rem; }
-.lookup-input input { flex: 1; width: 100%; min-width: 0; }
-.lookup-clear, .lookup-more { background: var(--surface, #fff); color: inherit; border: 1px solid #ccd9d2; border-radius: 5px; padding: .45rem .65rem; cursor: pointer; font: inherit; font-size: .82rem; }
-.lookup-status { display: block; color: #526b60; margin-top: .25rem; font-size: .78rem; }
-.lookup-status:empty { display: none; }
-.lookup-menu { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #c4d6cc; border-radius: 7px; box-shadow: 0 8px 24px #19382b22; max-height: 290px; overflow-y: auto; }
-.lookup-option { padding: .7rem .8rem; border-bottom: 1px solid #edf1ee; cursor: pointer; overflow-wrap: anywhere; }
-.lookup-option:hover, .lookup-option[aria-selected="true"] { background: #e0eee5; }
-.lookup-more { margin: .5rem; width: calc(100% - 1rem); }
-.lookup [hidden], select[data-lookup][hidden] { display: none !important; }
-
-.table-panel:has(.lookup) { overflow: visible; }

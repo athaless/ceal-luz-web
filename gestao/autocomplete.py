@@ -73,6 +73,23 @@ def choice_label(obj, *, show_matricula=False):
     return label
 
 
+def result_row(obj, *, show_matricula=False):
+    label = choice_label(obj, show_matricula=show_matricula)
+    if isinstance(obj, Pessoa):
+        detail = []
+        if show_matricula:
+            socio = getattr(obj, "socio", None)
+            if socio and socio.instituicao_id == obj.instituicao_id:
+                detail.append(f"Matrícula: {socio.matricula}")
+        if not obj.ativo:
+            detail.append("Inativo")
+        detail.append(f"#{obj.pk}")
+        return {"id": obj.pk, "label": label, "title": obj.nome, "detail": " · ".join(detail)}
+    title, sep, identifier = label.rpartition(" · #")
+    return {"id": obj.pk, "label": label, "title": title if sep else label,
+            "detail": f"#{identifier}" if sep else ""}
+
+
 class SearchSelect(forms.Select):
     """Render only the selected item, but retain the full authorized validation queryset."""
     def optgroups(self, name, value, attrs=None):
@@ -127,7 +144,7 @@ def query_results(qs, fields, term, page, *, show_matricula=False):
                     default=Value(1), output_field=IntegerField())).order_by("ac_rank", "ac_0", "pk")
     start = (page - 1) * PAGE_SIZE
     rows = list(qs[start:start + PAGE_SIZE + 1])
-    return {"results": [{"id": obj.pk, "label": choice_label(obj, show_matricula=show_matricula)} for obj in rows[:PAGE_SIZE]],
+    return {"results": [result_row(obj, show_matricula=show_matricula) for obj in rows[:PAGE_SIZE]],
             "more": len(rows) > PAGE_SIZE}
 
 

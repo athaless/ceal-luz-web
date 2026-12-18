@@ -3,7 +3,8 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Visão geral{% endblock %} | CEAL / LUZ</title>
-<link rel="stylesheet" href="{% static 'gestao/portal.css' %}">
+<link rel="stylesheet" href="{% static 'gestao/portal.css' %}?v=044-2">
+{% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'gestao/autocomplete.css' %}?v=044-2">{% endif %}
 </head>
 <body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
 {% if user.is_authenticated %}
@@ -29,4 +30,4 @@
 {% block content %}{% endblock %}
 </main>
 {% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.4.4</footer></div>{% endif %}
-{% if user.is_authenticated %}<script src="{% static 'gestao/autocomplete.js' %}" defer></script>{% endif %}</body></html>
+{% if user.is_authenticated %}<script src="{% static 'gestao/autocomplete.js' %}?v=044-2" defer></script>{% endif %}</body></html>

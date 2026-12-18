@@ -815,3 +815,20 @@ class POCTests(TestCase):
         self.client.force_login(self.admin)
         users = reverse("autocomplete_lookup", args=["pessoas", "usuario"])
         self.assertEqual(self.client.get(users, {"instituicao": self.ceal.pk, "q":"comum"}).status_code, 403)
+
+    def test_autocomplete_estilo_versionado_e_resultado_estruturado(self):
+        from django.contrib.staticfiles import finders
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("module_add", args=["participacoes"]))
+        self.assertContains(page, "autocomplete.css?v=044-2")
+        self.assertContains(page, "autocomplete.js?v=044-2")
+        self.assertTrue(finders.find("gestao/autocomplete.css"))
+        url = reverse("autocomplete_lookup", args=["participacoes", "pessoa"])
+        params = {"instituicao": self.ceal.pk, "q": "Pessoa"}
+        row = next(r for r in self.client.get(url, params).json()["results"] if r["id"] == self.pessoa.pk)
+        self.assertEqual(row["title"], self.pessoa.nome)
+        self.assertIn("Matrícula: T1", row["detail"])
+        self.client.force_login(self.coord)
+        row = next(r for r in self.client.get(url, params).json()["results"] if r["id"] == self.pessoa.pk)
+        self.assertNotIn("Matrícula", row["detail"])
+        self.assertNotIn("T1", row["label"])

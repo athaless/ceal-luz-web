@@ -6,7 +6,8 @@
     const root = document.createElement("div");
     root.className = "lookup";
     const input = document.createElement("input");
-    input.type = "search";
+    input.type = "text";
+    input.inputMode = "search";
     input.id = originalId;
     input.autocomplete = "off";
     input.placeholder = select.dataset.modo === "filtro" ? "Todos — pesquisar grupo" : "Digite nome ou código...";
@@ -21,7 +22,8 @@
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "lookup-clear";
-    clear.textContent = "Limpar";
+    clear.textContent = "×";
+    clear.title = "Limpar seleção";
     clear.setAttribute("aria-label", "Limpar seleção");
     const line = document.createElement("div");
     line.className = "lookup-input";
@@ -109,12 +111,30 @@
         if (seq !== generation) return;
         if (nextPage === 1) resetResults();
         for (const item of data.results) {
-          const option = document.createElement("div");
+          const option = document.createElement("button");
+          option.type = "button";
+          option.tabIndex = -1;
           option.id = originalId + "-option-" + item.id;
           option.setAttribute("role", "option");
           option.setAttribute("aria-selected", "false");
           option.className = "lookup-option";
-          option.textContent = item.label;
+          const description = document.createElement("span");
+          description.className = "lookup-option-text";
+          const title = document.createElement("span");
+          title.className = "lookup-option-title";
+          title.textContent = item.title || item.label;
+          description.append(title);
+          if (item.detail) {
+            const detail = document.createElement("span");
+            detail.className = "lookup-option-detail";
+            detail.textContent = item.detail;
+            description.append(detail);
+          }
+          const arrow = document.createElement("span");
+          arrow.className = "lookup-option-arrow";
+          arrow.textContent = "›";
+          arrow.setAttribute("aria-hidden", "true");
+          option.append(description, arrow);
           option.addEventListener("mousedown", e => e.preventDefault());
           option.addEventListener("click", () => { setSelection(item.id, item.label); input.focus(); });
           list.append(option);
