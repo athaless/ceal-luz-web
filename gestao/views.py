@@ -137,7 +137,10 @@ def module_form(request, slug, pk=None):
     instance = obj or mod.model(instituicao=institution)
     form = Form(request.POST if request.method == "POST" else None, instance=instance)
     for field, form_field in form.fields.items():
-        if (slug, field) in FIELDS:
+        if slug == "grupos" and field == "atividade":
+            # Small institutional reference list: conventional select, still scoped for POST.
+            form_field.queryset = scoped(request, Atividade)
+        elif (slug, field) in FIELDS:
             if field == "socio" and instance.pk:
                 form_field.disabled = True
             configure_field(request, slug, field, form_field, instance)

@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.4.4** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4.5** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -73,7 +73,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4.4 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.4.5 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -185,3 +185,7 @@ Atualize o código e execute `python manage.py migrate`, `python manage.py test`
 `python manage.py runserver`. A v0.4.4 não acrescenta migrations nem dependências; se
 vier de v0.4.2 ou anterior, siga as instruções de backup e migration 0010 da v0.4.3.
 Os campos de seleção pesquisáveis exigem JavaScript. Veja [POC v0.4.4](docs/poc-v044.md).
+
+## Atualização para v0.4.5
+
+Refinamento do cadastro de grupos: Tipo de atividade utiliza seleção tradicional. Sem migrations ou dependências novas.
