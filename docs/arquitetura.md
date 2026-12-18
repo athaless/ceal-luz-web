@@ -1,6 +1,6 @@
 # Arquitetura do Sistema CEAL / LUZ
 
-**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.1 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
+**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.2 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
 
 ## Decisão: multi-tenant
 
@@ -86,3 +86,8 @@ Modelo abstrato comum para data_criacao, data_atualizacao, criado_por e atualiza
 | v1.0 | Preparação e implantação institucional, após revisão de segurança |
 
 As versões posteriores são planejamento, não funcionalidades disponíveis.
+
+
+A v0.4.2 inclui manual estático Markdown, pelo portal autenticado, com arquivos permitidos explicitamente
+e HTML bruto desabilitado. Matrícula e identidade do Sócio protegidas por validação de modelo,
+unicidade e gatilhos SQLite (migration 0009). Veja [v0.4.2](poc-v042.md).

@@ -597,3 +597,97 @@ class POCTests(TestCase):
         self.client.post(select,{"instituicao":self.luz.pk})
         self.assertEqual(self.client.get(url).status_code,200)
         self.assertNotContains(self.client.get(url),"Pessoa de teste")
+
+    def test_matricula_sequencia_por_mes_e_instituicao(self):
+        from .matriculas import sugerir_matricula
+        ingresso = date(2026, 12, 18)
+        self.assertEqual(sugerir_matricula(self.ceal.pk, ingresso), "202612-0001")
+        a = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra, ingresso=ingresso,
+                                matricula="202612-0007", ativo=False)
+        pessoa = Pessoa.objects.create(instituicao=self.ceal, nome="Nova pessoa")
+        b = Socio.objects.create(instituicao=self.ceal, pessoa=pessoa, ingresso=ingresso)
+        self.assertEqual(b.matricula, "202612-0008")
+        self.assertEqual(sugerir_matricula(self.ceal.pk, date(2027, 1, 1)), "202701-0001")
+        self.assertEqual(sugerir_matricula(self.luz.pk, ingresso), "202612-0001")
+        self.assertFalse(a.ativo)
+
+    def test_matricula_formulario_gera_e_rejeita_duplicidade(self):
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["socios"])
+        dados = {"pessoa": self.outra.pk, "ingresso": "2026-12-18",
+                 "matricula": "T1", "ativo": "on", "modalidade_contribuicao": "MENSAL"}
+        r = self.client.post(url, dados)
+        self.assertContains(r, "Esta matrícula já está cadastrada")
+        self.assertFalse(Socio.objects.filter(pessoa=self.outra).exists())
+        dados["matricula"] = ""
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        self.assertEqual(Socio.objects.get(pessoa=self.outra).matricula, "202612-0001")
+
+    def test_matricula_edicao_forjada_e_reativacao(self):
+        self.client.force_login(self.admin)
+        a = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra,
+                                 ingresso=date(2026, 12, 18), matricula="MANUAL")
+        url = reverse("module_edit", args=["socios", a.pk])
+        r = self.client.get(url)
+        self.assertTrue(r.context["form"].fields["matricula"].disabled)
+        self.assertTrue(r.context["form"].fields["pessoa"].disabled)
+        dados = {"ingresso": "2026-11-01", "modalidade_contribuicao": "MENSAL"}
+        self.assertContains(self.client.post(url, {**dados, "matricula": "NOVA"}), "imutável")
+        self.assertContains(self.client.post(url, {**dados, "pessoa": str(self.pessoa.pk)}), "imutável")
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        a.refresh_from_db()
+        self.assertFalse(a.ativo)
+        self.assertEqual(a.matricula, "MANUAL")
+        self.assertEqual(a.ingresso, date(2026, 11, 1))
+        self.assertEqual(self.client.post(url, {**dados, "ativo": "on"}).status_code, 302)
+        a.refresh_from_db()
+        self.assertTrue(a.ativo)
+        self.assertEqual(a.matricula, "MANUAL")
+        self.assertEqual(self.client.post(reverse("module_delete", args=["socios", a.pk])).status_code, 403)
+
+    def test_matricula_protegida_no_orm_e_banco(self):
+        a = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra,
+                                 ingresso=date(2026, 12, 18), matricula="FIXA")
+        a.matricula = "ALTERADA"
+        with self.assertRaises(ValidationError):
+            a.save()
+        with self.assertRaises(ValidationError):
+            a.delete()
+        for campo in ({"matricula": "ALTERADA"}, {"pessoa_id": self.pessoa.pk}, {"instituicao_id": self.luz.pk}):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Socio.objects.filter(pk=a.pk).update(**campo)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Socio.objects.filter(pk=a.pk).delete()
+        a.refresh_from_db()
+        self.assertEqual(a.matricula, "FIXA")
+
+    def test_sugestao_respeita_acesso_instituicao_e_modulo(self):
+        url = reverse("matricula_sugerida")
+        dados = {"instituicao": self.ceal.pk, "ingresso": "2026-12-18"}
+        self.assertEqual(self.client.get(url, dados).status_code, 302)
+        self.client.force_login(self.comum)
+        self.assertEqual(self.client.get(url, dados).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url, dados).json()["matricula"], "202612-0001")
+        self.assertEqual(self.client.get(url, {**dados, "instituicao": self.luz.pk}).status_code, 403)
+        self.assertEqual(self.client.get(url, {**dados, "ingresso": "invalida"}).status_code, 400)
+        InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=Modulo.objects.get(codigo="associados"), habilitado=False)
+        self.assertEqual(self.client.get(url, dados).status_code, 403)
+
+    def test_ajuda_autenticada_busca_e_contexto(self):
+        url = reverse("help_index")
+        topic = reverse("help_topic", args=["socios"])
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.comum)
+        self.assertContains(self.client.get(url, {"q": "matrícula"}), topic)
+        self.assertContains(self.client.get(topic), "AAAAMM-NNNN")
+        self.assertEqual(self.client.get(reverse("help_topic", args=["nao-existe"])).status_code, 404)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("module_add", args=["socios"])), topic)
+
+    def test_markdown_nao_executa_html_bruto(self):
+        from .help import render_markdown
+        result = render_markdown("<script>alert(1)</script>\n\n[link](javascript:alert(1))")
+        self.assertNotIn("<script>", result)
+        self.assertNotIn('href="javascript:', result)
+        self.assertIn("&lt;script&gt;", result)

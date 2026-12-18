@@ -203,8 +203,6 @@ class Socio(BaseAtivavel):
 
     def validate_membership(self):
         if self.pk and Trabalhador.objects.filter(socio_id=self.pk).exists():
-            if Socio.objects.filter(pk=self.pk).exclude(pessoa_id=self.pessoa_id).exists():
-                raise ValidationError({"pessoa": "Não é possível trocar a pessoa de um sócio com histórico de trabalhador."})
             if Trabalhador.objects.filter(socio_id=self.pk, ativo=True).exists():
                 if not self.ativo:
                     raise ValidationError({"ativo": "Inative primeiro o vínculo de trabalhador."})
@@ -213,13 +211,32 @@ class Socio(BaseAtivavel):
         if self.ativo and self.pessoa_id and not Pessoa.objects.filter(pk=self.pessoa_id, ativo=True).exists():
             raise ValidationError({"pessoa": "Reative o cadastro da pessoa antes de manter um sócio ativo."})
 
+    def validate_identidade(self):
+        if self.pk:
+            anterior = Socio.objects.filter(pk=self.pk).values("pessoa_id", "matricula").first()
+            if anterior:
+                if anterior["matricula"] != self.matricula:
+                    raise ValidationError({"matricula": "A matrícula emitida não pode ser alterada."})
+                if anterior["pessoa_id"] != self.pessoa_id:
+                    raise ValidationError({"pessoa": "A pessoa vinculada ao sócio não pode ser trocada."})
+        if not self.matricula or not self.matricula.strip():
+            raise ValidationError({"matricula": "Informe ou gere uma matrícula."})
+
     def clean(self):
         super().clean()
+        self.validate_identidade()
         self.validate_membership()
 
     def save(self, *args, **kwargs):
+        if not self.pk and not self.matricula and self.instituicao_id and self.ingresso:
+            from .matriculas import sugerir_matricula
+            self.matricula = sugerir_matricula(self.instituicao_id, self.ingresso)
+        self.validate_identidade()
         self.validate_membership()
         return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Sócio não pode ser excluído; use a inativação.")
 
     class Meta:
         verbose_name = "sócio"

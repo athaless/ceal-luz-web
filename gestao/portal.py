@@ -111,7 +111,7 @@ def can(request, model, action):
     institution, role, _ = tenant_context(request)
     if not module_enabled(request, model):
         return False
-    if model is Trabalhador and action == "delete":
+    if model in (Socio, Trabalhador) and action == "delete":
         return False
     return bool(institution and (role == "SUPER_ADMIN" or
         action in ROLE_RULES.get(role, {}).get(model._meta.model_name, ())))

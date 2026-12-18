@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.4.1** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4.2** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -53,8 +53,8 @@ Desde a v0.4.1, o acesso também depende dos módulos habilitados para a casa (v
 
 | Perfil | Pessoas | Sócios | Trabalhadores | Atividades | Grupos | Participações |
 |---|---|---|---|---|---|---|
-| SUPER_ADMIN (superusuário nativo) | CRUD | CRUD | C/R/U | CRUD | CRUD | CRUD |
-| ADMIN | CRUD | CRUD | C/R/U | CRUD | CRUD | CRUD |
+| SUPER_ADMIN (superusuário nativo) | CRUD | C/R/U | C/R/U | CRUD | CRUD | CRUD |
+| ADMIN | CRUD | C/R/U | C/R/U | CRUD | CRUD | CRUD |
 | SECRETARIA | C/R/U | C/R/U | C/R/U | C/R/U | C/R/U | C/R/U |
 | TESOURARIA | R | C/R/U | C/R/U | — | — | — |
 | COORDENADOR | R | — | R | R | R | C/R/U |
@@ -73,7 +73,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4.1 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.4.2 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -139,3 +139,24 @@ casa e o módulo Participações. Desmarque Habilitado; o menu e o acesso por UR
 ser bloqueados nessa casa, inclusive para superusuário no portal. Reative para restaurar
 o acesso aos dados preservados. Os cadastros existentes recebem o plano piloto sem
 cobrança. Novas instituições sem plano têm somente o núcleo Pessoas.
+
+
+## Atualização para v0.4.2
+
+Pare o servidor e faça backup do SQLite. Baixe a branch v0.4.2 e instale as dependências
+(agora inclui markdown-it-py), aplique migrations e rode testes:
+
+```powershell
+git fetch origin
+git switch --track origin/feature/poc-v042
+Copy-Item db.sqlite3 ("db-backup-v041-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".sqlite3")
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+A Central de Ajuda fica no menu lateral. O manual está em docs/manual.
+No cadastro de Sócios, a matrícula é sugerida a partir da data de ingresso,
+permanece editável antes de salvar e depois é imutável. Sócio não pode ser excluído.
+Veja [POC v0.4.2](docs/poc-v042.md) e [Definition of Done](AGENTS.md).

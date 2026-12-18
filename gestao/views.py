@@ -6,9 +6,14 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
+from django.http import JsonResponse
+from django.utils.dateparse import parse_date
+from django.views.decorators.cache import never_cache
+from .forms import SocioForm
+from .matriculas import sugerir_matricula
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -115,7 +120,7 @@ def _form_class(request, mod):
                for f in fields if f in ("entrada", "saida", "ingresso")}
     if "horario" in fields:
         widgets["horario"] = forms.TimeInput(format="%H:%M", attrs={"type": "time"})
-    return forms.modelform_factory(mod.model, fields=fields, widgets=widgets)
+    return forms.modelform_factory(mod.model, form=SocioForm if mod.model is Socio else forms.ModelForm, fields=fields, widgets=widgets)
 
 
 @login_required
@@ -161,7 +166,12 @@ def module_form(request, slug, pk=None):
         except ValidationError as exc:
             form.add_error(None, "; ".join(exc.messages))
         except IntegrityError:
-            form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente.")
+            form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente. Se for matrícula, solicite uma nova sugestão.")
+        except OperationalError as exc:
+            if mod.model is Socio and "locked" in str(exc).lower():
+                form.add_error(None, "Banco ocupado por outro cadastro. Confira a matrícula e tente novamente.")
+            else:
+                raise
         else:
             messages.success(request, f"{mod.singular}: registro salvo com sucesso.")
             if can_view(request, mod.model):
@@ -225,3 +235,22 @@ def selecionar_instituicao(request):
         raise PermissionDenied
     request.session["instituicao_id"] = institution.pk
     return redirect("home")
+
+
+@login_required
+@require_http_methods(["GET"])
+@never_cache
+def matricula_sugerida(request):
+    mod = get_module("socios")
+    if not can_write(request, mod, "add"):
+        raise PermissionDenied
+    institution, _, _ = tenant_context(request)
+    if request.GET.get("instituicao") != str(institution.pk):
+        raise PermissionDenied
+    try:
+        ingresso = parse_date(request.GET.get("ingresso", ""))
+        if not ingresso:
+            raise ValueError
+        return JsonResponse({"matricula": sugerir_matricula(institution.pk, ingresso)})
+    except (ValueError, ValidationError):
+        return JsonResponse({"erro": "Informe uma data de ingresso válida ou digite uma matrícula."}, status=400)
