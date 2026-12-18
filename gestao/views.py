@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from .models import Pessoa, Socio, Trabalhador, Atividade, Grupo, Participacao, EventoCadastro
-from .portal import MODULOS, get_module, can, can_view, can_write, scoped, tenant_context, instituicoes_disponiveis
+from .portal import MODULOS, get_module, module_enabled, can, can_view, can_write, scoped, tenant_context, instituicoes_disponiveis
 
 
 def dashboard(request):
@@ -33,6 +33,7 @@ def dashboard(request):
     grupos = scoped(request, Grupo).filter(ativo=True).select_related("atividade")[:6] if can_view(request, Grupo) else []
     return render(request, "home.html", {
         "cards": cards, "pessoais": pessoais, "grupos": grupos,
+        "show_pessoais": module_enabled(request, Participacao),
         "perfis": [tenant_context(request)[1]] if tenant_context(request)[1] else [],
     })
 

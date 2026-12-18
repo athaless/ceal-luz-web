@@ -10,7 +10,8 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Atividade, Grupo, Participacao, Pessoa, Socio, Trabalhador, Instituicao, AcessoInstitucional, EventoCadastro
+from .models import Atividade, Grupo, Participacao, Pessoa, Socio, Trabalhador, Instituicao, AcessoInstitucional, EventoCadastro, Modulo, Plano, PlanoModulo, InstituicaoModulo
+from .features import modulos_habilitados
 
 
 class POCTests(TestCase):
@@ -510,3 +511,89 @@ class POCTests(TestCase):
         self.pessoa.save()
         self.grupo.save()
         self.trabalhador.save()
+
+    def test_modulos_piloto_preservam_funcionalidades_e_futuros_fechados(self):
+        for i in (self.ceal,self.luz):
+            self.assertEqual(modulos_habilitados(i), {"pessoas","associados","grupos","participacoes"})
+        self.assertEqual(self.ceal.plano.codigo, "piloto")
+        novo = Instituicao.objects.create(codigo="teste-novo",nome="Nova casa")
+        self.assertEqual(modulos_habilitados(novo), {"pessoas"})
+        futuro = Modulo.objects.get(codigo="financeiro")
+        InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=futuro, habilitado=True)
+        self.assertNotIn("financeiro", modulos_habilitados(self.ceal))
+
+    def test_modulo_desligado_bloqueia_urls_e_preserva_dados(self):
+        modulo = Modulo.objects.get(codigo="participacoes")
+        flag = InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=modulo, habilitado=False)
+        self.client.force_login(self.admin)
+        url = reverse("module_list", args=["participacoes"])
+        self.assertNotContains(self.client.get(reverse("home")), url)
+        self.assertEqual(self.client.get(url, {"q":"Pessoa"}).status_code, 403)
+        self.assertEqual(self.client.get(reverse("module_add", args=["participacoes"])).status_code, 403)
+        for action in ("module_detail","module_edit","module_delete"):
+            self.assertEqual(self.client.get(reverse(action, args=["participacoes", self.part.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("module_delete", args=["participacoes",self.part.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("module_add", args=["participacoes"]), {"pessoa":self.pessoa.pk}).status_code, 403)
+        group = self.client.get(reverse("module_detail", args=["grupos",self.grupo.pk]))
+        self.assertNotContains(group, "Participações abertas neste grupo")
+        self.assertTrue(Participacao.objects.filter(pk=self.part.pk).exists())
+        flag.habilitado=True
+        flag.save()
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertContains(self.client.get(reverse("module_detail", args=["grupos",self.grupo.pk])), "Participações abertas neste grupo")
+
+    def test_modulo_desligado_oculta_participacoes_pessoais(self):
+        self.client.force_login(self.comum)
+        self.assertContains(self.client.get(reverse("home")), "PSE-Teste")
+        InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=Modulo.objects.get(codigo="participacoes"), habilitado=False)
+        r = self.client.get(reverse("home"))
+        self.assertNotContains(r, "Minhas participações")
+        self.assertNotContains(r, "PSE-Teste")
+        self.assertEqual(list(r.context["pessoais"]), [])
+
+    def test_dependencias_transitivas_e_modulo_essencial(self):
+        flag=InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="associados"),habilitado=False)
+        self.assertEqual(modulos_habilitados(self.ceal), {"pessoas"})
+        self.client.force_login(self.admin)
+        for slug in ("socios","trabalhadores","atividades","grupos","participacoes"):
+            self.assertEqual(self.client.get(reverse("module_list",args=[slug])).status_code,403)
+        self.assertEqual(self.client.get(reverse("module_list",args=["pessoas"])).status_code,200)
+        with self.assertRaises(ValidationError):
+            InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="pessoas"),habilitado=False)
+        flag.delete()
+        self.assertEqual(modulos_habilitados(self.ceal), {"pessoas","associados","grupos","participacoes"})
+
+    def test_perfil_e_modulo_sao_controles_independentes(self):
+        self.client.force_login(self.comum)
+        self.assertEqual(self.client.get(reverse("module_list",args=["participacoes"])).status_code,403)
+        self.client.force_login(self.admin)
+        for name in ("admin:gestao_instituicaomodulo_changelist","admin:gestao_plano_changelist","admin:gestao_modulo_changelist"):
+            self.assertEqual(self.client.get(reverse(name)).status_code,302)
+        root=get_user_model().objects.create_superuser("tecnico")
+        self.client.force_login(root)
+        self.client.post(reverse("selecionar_instituicao"),{"instituicao":self.ceal.pk})
+        InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="participacoes"),habilitado=False)
+        self.assertEqual(self.client.get(reverse("module_list",args=["participacoes"])).status_code,403)
+        self.assertEqual(self.client.get(reverse("admin:gestao_instituicaomodulo_changelist")).status_code,200)
+        self.assertEqual(self.client.get(reverse("admin:gestao_plano_changelist")).status_code,200)
+
+    def test_plano_e_override_independente_por_instituicao(self):
+        plano=Plano.objects.create(codigo="restrito",nome="Restrito")
+        self.ceal.plano=plano
+        self.ceal.save()
+        self.assertEqual(modulos_habilitados(self.ceal),{"pessoas"})
+        associados=Modulo.objects.get(codigo="associados")
+        PlanoModulo.objects.create(plano=plano,modulo=associados)
+        self.assertEqual(modulos_habilitados(self.ceal),{"pessoas","associados"})
+        InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="grupos"),habilitado=True)
+        self.assertEqual(modulos_habilitados(self.ceal),{"pessoas","associados","grupos"})
+        self.assertEqual(modulos_habilitados(self.luz),{"pessoas","associados","grupos","participacoes"})
+        AcessoInstitucional.objects.create(usuario=self.admin,instituicao=self.luz,perfil="ADMIN")
+        self.client.force_login(self.admin)
+        select=reverse("selecionar_instituicao")
+        url=reverse("module_list",args=["participacoes"])
+        self.client.post(select,{"instituicao":self.ceal.pk})
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.client.post(select,{"instituicao":self.luz.pk})
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.assertNotContains(self.client.get(url),"Pessoa de teste")

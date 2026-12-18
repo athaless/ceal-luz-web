@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.4** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4.1** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -48,6 +48,8 @@ O superusuário técnico acessa o Django Admin e cria contas, instituições e v
 Não marque staff ou superusuário para usuários operacionais. Grupos globais do Django da
 v0.2 não concedem acesso na v0.3. Só o superusuário gerencia contas, acessos e o vínculo
 Pessoa–Usuário. Um login pode ter um perfil distinto em cada casa.
+Desde a v0.4.1, o acesso também depende dos módulos habilitados para a casa (veja
+[configuração de módulos](docs/poc-v041.md)). Pessoas é o núcleo obrigatório.
 
 | Perfil | Pessoas | Sócios | Trabalhadores | Atividades | Grupos | Participações |
 |---|---|---|---|---|---|---|
@@ -71,7 +73,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.4.1 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -117,3 +119,23 @@ A migração preserva os cadastros e não gera cobranças. Revise sócios com mo
 A definir, participações antigas pendentes e grupos sem dirigente. Se precisar voltar à
 v0.3, restaure o backup; a migração de dados é irreversível.
 Veja [POC v0.4](docs/poc-v04.md).
+
+
+## Atualização da v0.4 para v0.4.1
+
+Pare o servidor, confira se está na branch v0.4.1 e faça backup:
+
+```powershell
+git fetch origin
+git switch --track origin/feature/poc-v041
+if (Test-Path db.sqlite3) { Copy-Item db.sqlite3 ("db-backup-v04-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".sqlite3") }
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Com superusuário, acesse **Módulos por instituição** e cadastre uma configuração para a
+casa e o módulo Participações. Desmarque Habilitado; o menu e o acesso por URL passam a
+ser bloqueados nessa casa, inclusive para superusuário no portal. Reative para restaurar
+o acesso aos dados preservados. Os cadastros existentes recebem o plano piloto sem
+cobrança. Novas instituições sem plano têm somente o núcleo Pessoas.

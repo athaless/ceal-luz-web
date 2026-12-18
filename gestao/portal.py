@@ -4,6 +4,7 @@ from django.http import Http404
 from django.db.models import Q
 from django.urls import reverse
 
+from .features import MODEL_FEATURES, modulos_habilitados
 from .models import Pessoa, Socio, Trabalhador, Atividade, Grupo, Participacao, Instituicao, AcessoInstitucional
 
 
@@ -33,7 +34,7 @@ MODULOS = {
         ("socio", "ingresso", "ativo"),
         (("socio", "Sócio"), ("ingresso", "Ingresso"), ("ativo", "Situação")),
         ("socio__pessoa__nome", "socio__matricula"), ("socio", "socio__pessoa"), (Socio,)),
-    "atividades": Modulo(Atividade, "Atividades", "Atividade", "activity",
+    "atividades": Modulo(Atividade, "Tipos de atividade", "Tipo de atividade", "activity",
         ("codigo", "nome", "descricao", "ativo"),
         (("codigo", "Código"), ("nome", "Nome"), ("ativo", "Situação")),
         ("codigo", "nome", "descricao")),
@@ -96,8 +97,20 @@ def tenant_context(request):
     return request._tenant_context
 
 
+def module_enabled(request, model):
+    institution, role, _ = tenant_context(request)
+    if not institution or not role:
+        return False
+    # Cache within a single request only. Next request reflects flag changes.
+    if not hasattr(request, "_enabled_features"):
+        request._enabled_features = modulos_habilitados(institution)
+    return MODEL_FEATURES.get(model._meta.model_name) in request._enabled_features
+
+
 def can(request, model, action):
     institution, role, _ = tenant_context(request)
+    if not module_enabled(request, model):
+        return False
     if model is Trabalhador and action == "delete":
         return False
     return bool(institution and (role == "SUPER_ADMIN" or
@@ -114,7 +127,7 @@ def can_write(request, mod, action):
 
 def scoped(request, model):
     institution, role, _ = tenant_context(request)
-    if not institution or not role:
+    if not institution or not role or not module_enabled(request, model):
         return model.objects.none()
     qs = model.objects.filter(instituicao=institution)
     # Defense in depth against inconsistent legacy / manually modified database records.

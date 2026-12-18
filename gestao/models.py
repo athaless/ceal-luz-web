@@ -5,10 +5,50 @@ from django.db.models import Q
 from django.utils import timezone
 
 
+class Modulo(models.Model):
+    codigo = models.SlugField(max_length=40, unique=True)
+    nome = models.CharField(max_length=120)
+    disponivel = models.BooleanField(default=False, help_text="Funcionalidade entregue nesta versão do software.")
+    essencial = models.BooleanField(default=False, help_text="Módulo obrigatório, independente de plano.")
+
+    class Meta:
+        verbose_name = "módulo"
+        verbose_name_plural = "módulos"
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class Plano(models.Model):
+    codigo = models.SlugField(max_length=40, unique=True)
+    nome = models.CharField(max_length=120)
+    descricao = models.TextField(blank=True)
+    modulos = models.ManyToManyField(Modulo, through="PlanoModulo", blank=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class PlanoModulo(models.Model):
+    plano = models.ForeignKey(Plano, on_delete=models.CASCADE)
+    modulo = models.ForeignKey(Modulo, on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "módulo do plano"
+        verbose_name_plural = "módulos do plano"
+        constraints = [models.UniqueConstraint(fields=["plano", "modulo"], name="plano_modulo_unico")]
+
+
 class Instituicao(models.Model):
     codigo = models.SlugField(max_length=30, unique=True)
     nome = models.CharField(max_length=120)
     ativo = models.BooleanField(default=True)
+    plano = models.ForeignKey(Plano, null=True, blank=True, on_delete=models.PROTECT,
+        help_text="Plano de referência. Sem plano, somente módulos essenciais e liberações explícitas.")
 
     class Meta:
         verbose_name = "instituição"
@@ -17,6 +57,31 @@ class Instituicao(models.Model):
 
     def __str__(self):
         return self.nome
+
+
+class InstituicaoModulo(models.Model):
+    instituicao = models.ForeignKey(Instituicao, on_delete=models.PROTECT)
+    modulo = models.ForeignKey(Modulo, on_delete=models.PROTECT)
+    habilitado = models.BooleanField(default=True,
+        help_text="Sobrescreve o plano de referência; excluir esta configuração volta ao plano.")
+
+    class Meta:
+        verbose_name = "módulo da instituição"
+        verbose_name_plural = "módulos por instituição"
+        ordering = ["instituicao__nome", "modulo__nome"]
+        constraints = [models.UniqueConstraint(fields=["instituicao", "modulo"], name="instituicao_modulo_unico")]
+
+    def clean(self):
+        super().clean()
+        if self.modulo_id and self.modulo.essencial and not self.habilitado:
+            raise ValidationError({"habilitado": "Módulo essencial não pode ser desabilitado."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.instituicao} — {self.modulo}"
 
 
 class AcessoInstitucional(models.Model):
