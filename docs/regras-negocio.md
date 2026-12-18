@@ -103,3 +103,11 @@ Pessoa A possui uma conta de acesso. No CEAL trabalha no PSE como operador de TI
 ## Prioridades
 
 Não implementar presença, cadastro obrigatório de IDEs/estudantes, biblioteca, autoinscrição, notificações ou deploy nesta revisão. Priorizar isolamento institucional, vínculo Sócio/Trabalhador, gestão de grupos e financeiro.
+
+
+## Matrícula do Sócio — v0.4.2
+- RN-MAT-001 — Matrícula única por instituição, inclusive inativos.
+- RN-MAT-002 — Sugestão AAAAMM-NNNN, por data de ingresso e sequência do período; editável apenas na criação.
+- RN-MAT-003 — Após emissão, matrícula e pessoa vinculada são imutáveis; sócio não é excluído fisicamente.
+- RN-MAT-004 — Inativação/reativação e alteração posterior do ingresso preservam a matrícula.
+- RN-MAT-005 — Não reutilizar matrículas emitidas; retificação excepcional futura exige autorização e auditoria.

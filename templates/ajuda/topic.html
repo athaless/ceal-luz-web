@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ topic_title }} · Central de Ajuda{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'help_index' %}">← Central de Ajuda</a>
+<section class="panel help-article">{{ article }}</section>
+{% endblock %}
