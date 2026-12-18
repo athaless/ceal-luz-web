@@ -34,7 +34,7 @@ IDE (Irmão em Desequilíbrio Energético) é a pessoa que busca atendimento. Em
 - RN-017 — Cada grupo tem um dirigente/responsável de referência (um por grupo na etapa inicial). Um trabalhador pode dirigir vários grupos e não precisa facilitar ou executar pessoalmente cada um.
 - RN-018 — A função exercida em um grupo é independente do vínculo institucional. Dirigente, facilitador, operador de TI, palestrante, trabalhador, coordenador e atendido são funções distintas. Um trabalhador pode ser atendido em um grupo e exercer função de trabalho noutro.
 - RN-019 — Em grupos de estudo/autoconhecimento, o facilitador pode ser o próprio dirigente ou outro trabalhador. Quem assiste é estudante/participante, podendo ser trabalhador ou não.
-- RN-020 — IDE, quando cadastrado como tal em um atendimento, só pode assumir a função Atendido. Trabalhador pode assumir Atendido, além das funções de trabalho; estudantes/participantes devem ser diferenciados de IDEs no modelo futuro.
+- RN-020 — Atendido e Estudante/participante são funções disponíveis a qualquer pessoa ativa. Funções de trabalho exigem trabalhador ativo da mesma instituição (sócio ativo mensal ou isento). A condição de trabalhador é institucional, não um Tipo de participação. Evitar duplicidade aberta por pessoa, grupo e função.
 - RN-021 — Não exigir controle de presença nesta fase. Futuramente, dirigentes ou facilitadores poderão registrar presença; avaliar também contagens agregadas sem cadastro nominal de visitantes.
 
 Exemplos de atividades: Estudos, Atendimento PSE, Atendimento Saúde, Atendimento Psiquê, Autoconhecimento, Estudos Psiquê, Reiki, Acolher e Amar, Planeta. Exemplos de grupos: PSE-SEG-19h30 e AUTOCON-SAB-09h30 (nomes ilustrativos).

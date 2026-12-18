@@ -62,7 +62,7 @@ def _rows(queryset, mod):
         "pk": obj.pk,
         "pendente": isinstance(obj, Participacao) and obj.pendente_regularizacao,
         "cells": [{"value": display_value(obj, field),
-                   "badge": field == "ativo" or field == "tipo",
+                   "badge": field == "ativo",
                    "inactive": field == "ativo" and not obj.ativo}
                   for field, _ in mod.columns],
     } for obj in queryset]
@@ -78,7 +78,6 @@ def module_list(request, slug):
         qs = qs.select_related(*mod.related)
     query = request.GET.get("q", "").strip()[:200]
     status = request.GET.get("status", "")
-    tipo = request.GET.get("tipo", "")
     funcao = request.GET.get("funcao", "")
     grupo = request.GET.get("grupo", "")
     grupos = []
@@ -90,8 +89,6 @@ def module_list(request, slug):
     if mod.model is Participacao:
         if status in ("open", "closed"):
             qs = qs.filter(saida__isnull=status == "open")
-        if tipo in Participacao.Tipo.values:
-            qs = qs.filter(tipo=tipo)
         if funcao in Participacao.Funcao.values:
             qs = qs.filter(funcao=funcao)
         if can_view(request, Grupo):
@@ -105,7 +102,7 @@ def module_list(request, slug):
     params.pop("page", None)
     return render(request, "gestao/list.html", {
         "mod": mod, "slug": slug, "rows": _rows(page, mod), "page_obj": page,
-        "q": query, "status": status, "tipo": tipo, "funcao": funcao, "grupo": grupo,
+        "q": query, "status": status, "funcao": funcao, "grupo": grupo,
         "funcoes": Participacao.Funcao.choices, "grupos": grupos, "paginacao": params.urlencode(),
         "can_add": can_write(request, mod, "add"),
         "can_edit": can_write(request, mod, "change"),
@@ -166,7 +163,12 @@ def module_form(request, slug, pk=None):
         except ValidationError as exc:
             form.add_error(None, "; ".join(exc.messages))
         except IntegrityError:
-            form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente. Se for matrícula, solicite uma nova sugestão.")
+            if mod.model is Participacao and saved.saida is None and Participacao.objects.filter(
+                instituicao=institution, pessoa_id=saved.pessoa_id, grupo_id=saved.grupo_id,
+                funcao=saved.funcao, saida__isnull=True).exclude(pk=obj.pk if obj else None).exists():
+                form.add_error(None, "Esta pessoa já possui uma participação aberta neste grupo com esta função. Edite o cadastro existente.")
+            else:
+                form.add_error(None, "Não foi possível salvar: os dados conflitam com um registro existente. Se for matrícula, solicite uma nova sugestão.")
         except OperationalError as exc:
             if mod.model is Socio and "locked" in str(exc).lower():
                 form.add_error(None, "Banco ocupado por outro cadastro. Confira a matrícula e tente novamente.")
@@ -194,7 +196,7 @@ def module_detail(request, slug, pk):
             fields.append({"label": label, "value": display_value(obj, field)})
     roster = None
     if mod.model is Grupo and can_view(request, Participacao):
-        roster = scoped(request, Participacao).filter(grupo=obj, saida__isnull=True).select_related("pessoa").order_by("tipo", "pessoa__nome")
+        roster = scoped(request, Participacao).filter(grupo=obj, saida__isnull=True).select_related("pessoa").order_by("funcao", "pessoa__nome")
     return render(request, "gestao/detail.html", {
         "mod": mod, "slug": slug, "obj": obj, "fields": fields, "roster": roster,
         "can_edit": can_write(request, mod, "change"), "can_delete": can(request, mod.model, "delete"),

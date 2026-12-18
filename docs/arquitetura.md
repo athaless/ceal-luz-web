@@ -1,6 +1,6 @@
 # Arquitetura do Sistema CEAL / LUZ
 
-**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.2 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
+**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.3 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
 
 ## Decisão: multi-tenant
 
@@ -39,7 +39,7 @@ Diagrama conceitual (não é esquema físico). Uma participação nominal contin
 | Trabalhador | 0:1 por vínculo Sócio; estado independente, histórico próprio |
 | Atividade | Tipo de atividade dentro de uma instituição |
 | Grupo | Oferta da atividade, horário, modalidade e responsável (um dirigente inicialmente) |
-| Participação | Pessoa vinculada ao grupo, com tipo/função/datas; trabalhador deve pertencer à mesma instituição |
+| Participação | Pessoa vinculada ao grupo, com função e datas; função de trabalho exige trabalhador ativo da mesma instituição |
 | Compromisso de contribuição | Histórico de vigências e valores por Sócio |
 | Mensalidade | Uma competência por Sócio, com valor e situação históricos |
 | Pagamento e Alocação | Recebimento efetivo e distribuição por competências |
@@ -91,3 +91,7 @@ As versões posteriores são planejamento, não funcionalidades disponíveis.
 A v0.4.2 inclui manual estático Markdown, pelo portal autenticado, com arquivos permitidos explicitamente
 e HTML bruto desabilitado. Matrícula e identidade do Sócio protegidas por validação de modelo,
 unicidade e gatilhos SQLite (migration 0009). Veja [v0.4.2](poc-v042.md).
+
+### Participações — v0.4.3
+
+Pessoa, Sócio, Trabalhador e Participação permanecem entidades distintas. A função determina a natureza do vínculo com o grupo, sem Tipo editável. O tipo antigo é mantido em campo histórico interno. Veja [POC v0.4.3](poc-v043.md).

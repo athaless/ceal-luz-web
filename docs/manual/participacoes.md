@@ -1,12 +1,17 @@
 # Participações
 
-Participações vinculam uma Pessoa a um grupo. Informe o tipo, função e data de entrada. O cadastro nominal de visitantes é opcional.
+Participações vinculam uma Pessoa a um grupo. Escolha a pessoa, o grupo, a **função no grupo** e a data de entrada. O cadastro nominal de visitantes é opcional.
 
-| Tipo | Funções |
+| Função | Quem pode exercer |
 | --- | --- |
-| IDE | Atendido |
-| Estudante | Estudante / participante |
-| Trabalhador | Dirigente, facilitador, operador de TI, palestrante, trabalhador, coordenador, atendido ou estudante |
+| Atendido (IDE em atendimento) | Qualquer pessoa ativa, inclusive trabalhador |
+| Estudante / participante | Qualquer pessoa ativa, inclusive trabalhador |
+| Dirigente, facilitador, operador de TI, palestrante, trabalhador ou coordenador | Trabalhador ativo, vinculado a sócio ativo mensal ou isento da mesma instituição |
 
-Para registrar participação como trabalhador é necessário um trabalhador ativo com sócio ativo, mensal ou isento da mesma casa. Uma pessoa inativa não pode ter uma participação aberta.
-Para encerrar o vínculo, preencha a data de saída, não anterior à entrada. Participações antigas de trabalhador sem vínculo formal podem ser regularizadas ou encerradas.
+Não é preciso preencher Tipo: a condição de trabalhador fica em seu cadastro institucional. Por exemplo, Aless pode ser operador no AUTOCON e atendido no Reiki.
+
+Não é permitido cadastrar novamente a mesma pessoa, grupo e função enquanto a participação estiver aberta. Consulte o cadastro existente; se realmente houve fim do vínculo, informe a data de saída antes de abrir outro. Funções diferentes no mesmo grupo são permitidas.
+
+Para encerrar o vínculo, preencha a data de saída, não anterior à entrada. Registros antigos com função de trabalho sem vínculo formal podem ser regularizados ou encerrados. Ao deixar de trabalhar na casa, a pessoa pode continuar frequentando grupos como atendido ou estudante.
+
+Participação é o vínculo com o grupo, não uma confirmação de presença em cada encontro.

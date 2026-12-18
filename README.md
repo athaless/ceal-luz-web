@@ -1,6 +1,6 @@
 # CEAL / LUZ — Sistema de gestão institucional
 
-**POC v0.4.2** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4.3** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -73,7 +73,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4.2 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.4.3 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -160,3 +160,20 @@ A Central de Ajuda fica no menu lateral. O manual está em docs/manual.
 No cadastro de Sócios, a matrícula é sugerida a partir da data de ingresso,
 permanece editável antes de salvar e depois é imutável. Sócio não pode ser excluído.
 Veja [POC v0.4.2](docs/poc-v042.md) e [Definition of Done](AGENTS.md).
+
+
+## Atualização para v0.4.3
+
+Pare o servidor e faça backup do SQLite antes de aplicar a migration 0010.
+Na branch desta versão, execute:
+
+```powershell
+Copy-Item db.sqlite3 ("db-backup-v042-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".sqlite3")
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Se a migration indicar duplicidades abertas da mesma pessoa/grupo/função, volte
+à versão anterior e regularize conscientemente os registros conflitantes; a
+migration interrompe sem excluir registros. Veja [POC v0.4.3](docs/poc-v043.md).

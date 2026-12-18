@@ -1,5 +1,12 @@
 # Novidades da versão
 
+## v0.4.3
+
+- Participações simplificadas: basta escolher a função no grupo.
+- Atendido e Estudante podem ser registrados para qualquer pessoa ativa; funções de trabalho exigem trabalhador ativo da casa.
+- Mensagem de duplicidade informa como localizar e editar o vínculo existente.
+- Cadastros e histórico anteriores preservados; nenhum tipo antigo precisa ser informado novamente.
+
 ## v0.4.2
 
 - Central de Ajuda pesquisável e ajuda contextual nos cadastros.

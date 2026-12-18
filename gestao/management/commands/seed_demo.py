@@ -46,14 +46,14 @@ class Command(BaseCommand):
                 "atividade": atividade, "dia_semana": dia, "horario": hora, "responsavel": trabalhador,
             })
             grupos.append(g)
-        for p, g, tipo, funcao in [
-            (pessoa, grupos[0], "ide", "atendido"),
-            (pessoa, grupos[1], "ide", "atendido"),
-            (pessoa, grupos[2], "trabalhador", "operador"),
-            (outra, grupos[2], "estudante", "estudante"),
+        for p, g, funcao in [
+            (pessoa, grupos[0], "atendido"),
+            (pessoa, grupos[1], "atendido"),
+            (pessoa, grupos[2], "operador"),
+            (outra, grupos[2], "estudante"),
         ]:
             Participacao.objects.get_or_create(
-                instituicao=instituicao, pessoa=p, grupo=g, tipo=tipo, funcao=funcao, saida=None,
+                instituicao=instituicao, pessoa=p, grupo=g, funcao=funcao, saida=None,
                 defaults={"entrada": inicio},
             )
         self.stdout.write(self.style.SUCCESS("Dados fictícios disponíveis. Nenhuma conta ou senha criada."))
