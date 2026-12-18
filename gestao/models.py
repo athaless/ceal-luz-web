@@ -274,7 +274,7 @@ class Trabalhador(BaseAtivavel):
             if Grupo.objects.filter(responsavel_id=self.pk).exists():
                 raise ValidationError({"ativo": "Substitua ou retire a responsabilidade pelos grupos antes de inativar."})
             if Participacao.objects.filter(instituicao_id=self.instituicao_id, pessoa_id=self.socio.pessoa_id,
-                                             tipo="trabalhador", saida__isnull=True).exists():
+                                             funcao__in=Participacao.FUNCOES_TRABALHO, saida__isnull=True).exists():
                 raise ValidationError({"ativo": "Encerre as participações de trabalhador antes de inativar."})
 
     def clean(self):
@@ -354,11 +354,6 @@ class Grupo(BaseAtivavel):
 
 class Participacao(BaseInstitucional):
     scope_fields = ('pessoa', 'grupo')
-    class Tipo(models.TextChoices):
-        IDE = "ide", "IDE"
-        TRABALHADOR = "trabalhador", "Trabalhador"
-        ESTUDANTE = "estudante", "Estudante / participante"
-
     class Funcao(models.TextChoices):
         ATENDIDO = "atendido", "Atendido"
         ESTUDANTE = "estudante", "Estudante / participante"
@@ -371,10 +366,12 @@ class Participacao(BaseInstitucional):
 
     pessoa = models.ForeignKey(Pessoa, on_delete=models.PROTECT, related_name="participacoes")
     grupo = models.ForeignKey(Grupo, on_delete=models.PROTECT, related_name="participacoes")
-    tipo = models.CharField(max_length=12, choices=Tipo.choices)
+    # Origem histórica da v0.4.2; não é uma classificação operacional.
+    tipo_legado = models.CharField(max_length=12, blank=True, default="", editable=False)
+    FUNCOES_TRABALHO = ("dirigente", "facilitador", "operador", "palestrante", "trabalhador", "coordenador")
     funcao = models.CharField(
         "função", max_length=16, choices=Funcao.choices,
-        help_text="IDE: Atendido. Estudante: Estudante / participante. Trabalhador: funções de trabalho, Atendido ou Estudante.",
+        help_text="Atendido ou Estudante: qualquer pessoa ativa. Funções de trabalho exigem vínculo de trabalhador ativo nesta instituição.",
     )
     entrada = models.DateField("data de entrada")
     saida = models.DateField("data de saída", null=True, blank=True)
@@ -384,14 +381,13 @@ class Participacao(BaseInstitucional):
         verbose_name_plural = "participações"
         ordering = ["-entrada", "pk"]
         constraints = [
-            models.CheckConstraint(condition=Q(tipo="ide", funcao="atendido") | Q(tipo="estudante", funcao="estudante") | Q(
-                tipo="trabalhador", funcao__in=["atendido", "estudante", "dirigente", "facilitador", "operador",
-                                                "palestrante", "trabalhador", "coordenador"]),
-                name="participacao_tipo_funcao"),
+            models.CheckConstraint(condition=Q(funcao__in=["atendido", "estudante", "dirigente", "facilitador",
+                "operador", "palestrante", "trabalhador", "coordenador"]), name="participacao_funcao_valida"),
             models.CheckConstraint(condition=Q(saida__isnull=True) | Q(saida__gte=models.F("entrada")),
                                    name="participacao_datas_validas"),
-            models.UniqueConstraint(fields=["pessoa", "grupo", "tipo", "funcao"],
-                                    condition=Q(saida__isnull=True), name="participacao_aberta_unica"),
+            models.UniqueConstraint(fields=["pessoa", "grupo", "funcao"],
+                                    condition=Q(saida__isnull=True), name="participacao_aberta_unica",
+                                    violation_error_message="Esta pessoa já possui uma participação aberta neste grupo com esta função. Edite o cadastro existente."),
         ]
 
     def trabalhador_valido(self):
@@ -401,17 +397,17 @@ class Participacao(BaseInstitucional):
 
     @property
     def pendente_regularizacao(self):
-        return self.tipo == self.Tipo.TRABALHADOR and self.saida is None and not self.trabalhador_valido()
+        return self.funcao in self.FUNCOES_TRABALHO and self.saida is None and not self.trabalhador_valido()
 
     def validate_pessoa(self):
         if self.saida is None and self.pessoa_id and not Pessoa.objects.filter(pk=self.pessoa_id, ativo=True).exists():
             raise ValidationError({"pessoa": "Reative o cadastro da pessoa antes de registrar participação aberta."})
 
     def validate_trabalhador(self):
-        if self.tipo != self.Tipo.TRABALHADOR or not self.pessoa_id:
+        if self.funcao not in self.FUNCOES_TRABALHO or not self.pessoa_id:
             return
         # Só registros preexistentes podem ser encerrados sem vínculo ativo.
-        if self.saida and self.pk and Participacao.objects.filter(pk=self.pk, tipo=self.Tipo.TRABALHADOR,
+        if self.saida and self.pk and Participacao.objects.filter(pk=self.pk, funcao=self.funcao,
             pessoa_id=self.pessoa_id, grupo_id=self.grupo_id, instituicao_id=self.instituicao_id).exists():
             return
         if not self.trabalhador_valido():
@@ -426,10 +422,6 @@ class Participacao(BaseInstitucional):
         super().clean()
         self.validate_pessoa()
         self.validate_trabalhador()
-        if self.tipo == self.Tipo.ESTUDANTE and self.funcao != self.Funcao.ESTUDANTE:
-            raise ValidationError({"funcao": "Estudante deve ter a função Estudante / participante."})
-        if self.tipo == self.Tipo.IDE and self.funcao != self.Funcao.ATENDIDO:
-            raise ValidationError({"funcao": "IDE deve ter a função Atendido."})
         if self.saida and self.entrada and self.saida < self.entrada:
             raise ValidationError({"saida": "A saída não pode ser anterior à entrada."})
 

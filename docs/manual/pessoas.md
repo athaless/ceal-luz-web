@@ -9,7 +9,7 @@ Uma Pessoa só pode ser inativada se não possuir sócio ativo nem participaçã
 Para desligamento completo:
 
 1. Transfira as responsabilidades de dirigente ou inative os grupos e retire a responsabilidade.
-2. Encerre as participações de trabalhador.
+2. Encerre as participações com funções de trabalho.
 3. Inative o trabalhador, se houver.
 4. Inative o sócio, se desejado.
 5. Encerre demais participações abertas.

@@ -14,7 +14,7 @@
 </section>
 {% endif %}
 {% if show_pessoais %}<section class="panel"><div class="panel-heading"><h2>Minhas participações</h2></div>
-{% for item in pessoais %}<div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_tipo_display }} · {{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
+{% for item in pessoais %}<div class="participation"><div><strong>{{ item.grupo.nome }}</strong><div class="muted">{{ item.get_funcao_display }}</div></div><span class="status">{% if item.saida %}Encerrada em {{ item.saida|date:"d/m/Y" }}{% else %}Aberta{% endif %}</span></div>
 {% empty %}<p class="empty">Nenhuma participação vinculada à sua conta.</p>{% endfor %}
 </section>
 {% endif %}

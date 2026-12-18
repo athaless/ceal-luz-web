@@ -9,7 +9,7 @@ A referência de regras atual é [regras-negocio.md](regras-negocio.md) e a arqu
 - **Trabalhador:** vínculo de trabalho voluntário; exige Sócio na mesma instituição, mas pode ficar inativo sem encerrar o vínculo de Sócio.
 - **Atividade:** tipo de estudo, atendimento ou serviço.
 - **Grupo de trabalho:** oferta organizada da atividade, normalmente permanente e aberta, com um dirigente de referência inicialmente.
-- **Participação:** relação entre pessoa e grupo; tipo, função, datas e contexto. Trabalhador pode ser atendido; IDE cadastrado atua somente como atendido. Estudantes/participantes são distintos de IDEs e seus cadastros nominais não são obrigatórios nesta etapa.
+- **Participação:** relação entre pessoa e grupo; função, datas e contexto. Atendido e Estudante são funções disponíveis a qualquer pessoa ativa. Funções de trabalho exigem vínculo de trabalhador ativo da instituição. O cadastro nominal de IDEs e estudantes não é obrigatório nesta etapa.
 - **Compromisso de contribuição, Mensalidade, Pagamento, Alocação e Doação:** conceitos financeiros distintos; histórico por instituição e competência.
 
 As regras específicas, exemplos e questões ainda pendentes encontram-se no documento de regras de negócio. A implementação anterior permanece registrada em [POC v0.1](poc-v01.md) e [POC v0.2](poc-v02.md).

@@ -37,29 +37,28 @@ class POCTests(TestCase):
         cls.atividade = Atividade.objects.create(instituicao=cls.ceal, codigo="PSE", nome="PSE")
         cls.grupo = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, responsavel=cls.trabalhador, nome="PSE-Teste", dia_semana=0)
         cls.grupo2 = Grupo.objects.create(instituicao=cls.ceal, atividade=cls.atividade, responsavel=cls.trabalhador, nome="Outro Grupo", dia_semana=2)
-        cls.part = Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo, tipo="ide",
-                                                funcao="atendido", entrada=date(2026, 1, 1))
-        Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo2, tipo="trabalhador",
-                                     funcao="operador", entrada=date(2026, 1, 1))
-        Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.outra, grupo=cls.grupo, tipo="ide",
-                                     funcao="atendido", entrada=date(2026, 1, 1))
+        cls.part = Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo, funcao="atendido", entrada=date(2026, 1, 1))
+        Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.pessoa, grupo=cls.grupo2, funcao="operador", entrada=date(2026, 1, 1))
+        Participacao.objects.create(instituicao=cls.ceal, pessoa=cls.outra, grupo=cls.grupo, funcao="atendido", entrada=date(2026, 1, 1))
 
     def test_multiplos_papeis(self):
         self.assertEqual(self.pessoa.participacoes.count(), 2)
         self.assertEqual(self.pessoa.socio.matricula, "T1")
 
-    def test_validacao_tipo_funcao(self):
+    def test_validacao_funcao(self):
         with self.assertRaises(ValidationError):
-            Participacao(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo, tipo="ide", funcao="operador",
+            Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo, funcao="operador",
                           entrada=date(2026, 1, 1)).full_clean()
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            Participacao.objects.create(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo, tipo="ide",
+        with self.assertRaises(ValidationError):
+            Participacao.objects.create(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo,
                                          funcao="operador", entrada=date(2026, 1, 1))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Participacao.objects.create(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo,
+                                         funcao="invalida", entrada=date(2026, 1, 1))
 
     def test_duplicidade_aberta(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Participacao.objects.create(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo, tipo="ide",
-                                         funcao="atendido", entrada=date(2026, 2, 1))
+            Participacao.objects.create(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo, funcao="atendido", entrada=date(2026, 2, 1))
 
     def test_relacoes_protegidas(self):
         with self.assertRaises(ProtectedError):
@@ -128,12 +127,10 @@ class POCTests(TestCase):
         add("grupo", {"atividade": a.pk, "nome": "AUTOCON-SABADO-9h30",
                       "dia_semana": 5, "horario": "09:30", "modalidade": "presencial", "responsavel": p.socio.trabalhador.pk, "ativo": "on"})
         g = Grupo.objects.get(nome="AUTOCON-SABADO-9h30")
-        add("participacao", {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador",
-                              "funcao": "operador", "entrada": "16/12/2026"})
+        add("participacao", {"pessoa": p.pk, "grupo": g.pk, "funcao": "operador", "entrada": "16/12/2026"})
         part = Participacao.objects.get(pessoa=p, grupo=g)
         url = reverse("module_edit", args=["participacoes", part.pk])
-        r = self.client.post(url, {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador",
-                                   "funcao": "operador", "entrada": "16/12/2026", "saida": "17/12/2026"})
+        r = self.client.post(url, {"pessoa": p.pk, "grupo": g.pk, "funcao": "operador", "entrada": "16/12/2026", "saida": "17/12/2026"})
         self.assertEqual(r.status_code, 302)
         part.refresh_from_db()
         self.assertEqual(part.saida, date(2026, 12, 17))
@@ -142,7 +139,7 @@ class POCTests(TestCase):
         self.assertFalse(Participacao.objects.filter(pk=part.pk).exists())
 
     def test_data_saida_invalida(self):
-        p = Participacao(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo2, tipo="ide", funcao="atendido",
+        p = Participacao(instituicao=self.ceal, pessoa=self.pessoa, grupo=self.grupo2, funcao="atendido",
                          entrada=date(2026, 2, 1), saida=date(2026, 1, 1))
         with self.assertRaises(ValidationError):
             p.full_clean()
@@ -154,44 +151,44 @@ class POCTests(TestCase):
         grupo = Grupo.objects.create(instituicao=self.ceal, atividade=reiki, responsavel=self.trabalhador, nome="REIKI-TESTE", dia_semana=3)
         self.client.force_login(self.admin)
         resposta = self.client.post(reverse("module_add", args=["participacoes"]), {
-            "pessoa": self.pessoa.pk, "grupo": grupo.pk, "tipo": "trabalhador",
-            "funcao": "atendido", "entrada": "16/12/2026",
+            "pessoa": self.pessoa.pk, "grupo": grupo.pk, "funcao": "atendido", "entrada": "16/12/2026",
         })
         self.assertEqual(resposta.status_code, 302)
-        p = Participacao.objects.get(pessoa=self.pessoa, grupo=grupo, tipo="trabalhador")
+        p = Participacao.objects.get(pessoa=self.pessoa, grupo=grupo)
         p.full_clean()
         self.assertEqual(p.funcao, "atendido")
-        self.assertTrue(self.pessoa.participacoes.filter(tipo="trabalhador", funcao="operador").exists())
+        self.assertTrue(self.pessoa.participacoes.filter(funcao="operador").exists())
 
-    def test_todas_funcoes_trabalhador_e_somente_atendido_ide(self):
-        socio = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra, matricula="OUTRA", ingresso=date(2026, 1, 1), modalidade_contribuicao="ISENTO")
-        Trabalhador.objects.create(instituicao=self.ceal, socio=socio, ingresso=date(2026, 1, 1))
+    def test_todas_funcoes_trabalhador_e_publico(self):
         for funcao in Participacao.Funcao.values:
             with self.subTest(funcao=funcao):
-                p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2, tipo="trabalhador",
+                p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
                                  funcao=funcao, entrada=date(2026, 1, 1))
-                p.full_clean()
-                p.save()
-                ide = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2, tipo="ide",
-                                    funcao=funcao, entrada=date(2026, 1, 1))
-                if funcao == "atendido":
-                    ide.full_clean()
-                    ide.save()
-                else:
+                if funcao in Participacao.FUNCOES_TRABALHO:
                     with self.assertRaises(ValidationError):
-                        ide.full_clean()
-                    with self.assertRaises(IntegrityError), transaction.atomic():
-                        ide.save()
+                        p.full_clean()
+                    with self.assertRaises(ValidationError):
+                        p.save()
+                else:
+                    p.full_clean()
+                    p.save()
+        socio = Socio.objects.create(instituicao=self.ceal, pessoa=self.outra, matricula="OUTRA", ingresso=date(2026, 1, 1), modalidade_contribuicao="ISENTO")
+        Trabalhador.objects.create(instituicao=self.ceal, socio=socio, ingresso=date(2026, 1, 1))
+        for funcao in Participacao.FUNCOES_TRABALHO:
+            p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
+                             funcao=funcao, entrada=date(2026, 1, 1))
+            p.full_clean()
+            p.save()
 
-    def test_portal_rejeita_ide_com_funcao_de_trabalho(self):
+    def test_portal_rejeita_pessoa_sem_vinculo_em_funcao_de_trabalho(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse("module_add", args=["participacoes"]), {
-            "pessoa": self.pessoa.pk, "grupo": self.grupo2.pk, "tipo": "ide",
+            "pessoa": self.outra.pk, "grupo": self.grupo2.pk,
             "funcao": "dirigente", "entrada": "16/12/2026",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "IDE deve ter a função Atendido.")
-        self.assertFalse(Participacao.objects.filter(pessoa=self.pessoa, grupo=self.grupo2, tipo="ide").exists())
+        self.assertContains(response, "Cadastre um trabalhador ativo")
+        self.assertFalse(Participacao.objects.filter(pessoa=self.outra, grupo=self.grupo2, funcao="dirigente").exists())
 
     def test_portal_dashboard_e_menu_por_perfil(self):
         self.client.force_login(self.admin)
@@ -248,14 +245,13 @@ class POCTests(TestCase):
                           "horario": "21:00", "modalidade": "presencial", "responsavel": p.socio.trabalhador.pk, "ativo": "on"}).status_code, 302)
         g = Grupo.objects.get(nome="REIKI-TESTE")
         url = reverse("module_add", args=["participacoes"])
-        data = {"pessoa": p.pk, "grupo": g.pk, "tipo": "trabalhador", "funcao": "atendido",
+        data = {"pessoa": p.pk, "grupo": g.pk, "funcao": "atendido",
                 "entrada": "2026-01-01"}
         self.assertEqual(self.client.post(url, data).status_code, 302)
         response = self.client.get(reverse("module_detail", args=["grupos", g.pk]))
         self.assertContains(response, "Visitante Fictício")
         self.assertContains(response, "Atendido")
-        invalid = {**data, "tipo": "ide", "funcao": "dirigente"}
-        self.assertContains(self.client.post(url, invalid), "IDE deve ter a função Atendido.")
+        self.assertContains(self.client.post(url, data), "Esta pessoa já possui uma participação aberta")
 
     def test_portal_permissoes_escrita_e_protecao_fk(self):
         self.client.force_login(self.secretaria)
@@ -273,7 +269,7 @@ class POCTests(TestCase):
 
     def test_portal_busca_filtros_e_paginacao(self):
         self.client.force_login(self.admin)
-        response = self.client.get(reverse("module_list", args=["participacoes"]), {"q": "Outro Grupo", "tipo": "trabalhador"})
+        response = self.client.get(reverse("module_list", args=["participacoes"]), {"q": "Outro Grupo", "funcao": "operador"})
         self.assertEqual(response.context["page_obj"].paginator.count, 1)
         self.assertContains(response, "Operador de TI")
         self.assertNotContains(response, "Pessoa reservada")
@@ -296,7 +292,7 @@ class POCTests(TestCase):
         atividade = Atividade.objects.create(instituicao=self.luz, codigo="PSE", nome="Outro PSE")
         grupo = Grupo.objects.create(instituicao=self.luz, atividade=atividade, nome="Grupo LUZ", dia_semana=0, ativo=False)
         Participacao.objects.create(instituicao=self.luz, pessoa=outra, grupo=grupo,
-                                     tipo="ide", funcao="atendido", entrada=date(2026, 1, 1))
+                                     funcao="atendido", entrada=date(2026, 1, 1))
         self.client.force_login(self.admin)
         self.assertNotContains(self.client.get(reverse("module_list", args=["pessoas"])), "Segredo LUZ")
         self.assertNotContains(self.client.get(reverse("module_list", args=["participacoes"]), {"q": "Segredo"}), "Segredo LUZ")
@@ -305,7 +301,7 @@ class POCTests(TestCase):
             self.assertEqual(self.client.get(reverse(action, args=["pessoas", outra.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("module_delete", args=["pessoas", outra.pk])).status_code, 404)
         response = self.client.post(reverse("module_add", args=["participacoes"]), {
-            "pessoa": outra.pk, "grupo": self.grupo.pk, "tipo": "ide", "funcao": "atendido",
+            "pessoa": outra.pk, "grupo": self.grupo.pk, "funcao": "atendido",
             "entrada": "2026-01-01",
         })
         self.assertEqual(response.status_code, 200)
@@ -386,7 +382,7 @@ class POCTests(TestCase):
             g.responsavel = None
             g.save()
         self.assertContains(self.client.post(edit, data), "Encerre as participações")
-        p = Participacao.objects.get(pessoa=self.pessoa, tipo="trabalhador")
+        p = Participacao.objects.get(pessoa=self.pessoa, funcao="operador")
         p.saida = date(2026, 12, 18)
         p.save()
         self.assertEqual(self.client.post(edit, data).status_code, 302)
@@ -431,21 +427,22 @@ class POCTests(TestCase):
             "nome":"Inválido", "dia_semana":1, "modalidade":"presencial", "ativo":"on", "responsavel":w.pk})
         self.assertIn("responsavel", r.context["form"].errors)
 
-    def test_participacao_estudante_e_trabalhador_sem_vinculo(self):
-        p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
-                         tipo="trabalhador", funcao="atendido", entrada=date(2026, 1, 1))
-        with self.assertRaises(ValidationError):
-            p.save()
+    def test_participacao_estudante_e_atendido_sem_vinculo(self):
         self.client.force_login(self.admin)
         url = reverse("module_add", args=["participacoes"])
-        data = {"pessoa":self.outra.pk, "grupo":self.grupo2.pk, "tipo":"estudante", "funcao":"estudante", "entrada":"2026-01-01"}
+        data = {"pessoa":self.outra.pk, "grupo":self.grupo2.pk, "funcao":"estudante", "entrada":"2026-01-01"}
         self.assertEqual(self.client.post(url, data).status_code, 302)
-        self.assertContains(self.client.post(url, {**data, "funcao":"dirigente"}), "Estudante deve ter a função")
-        self.assertContains(self.client.post(url, {**data, "tipo":"trabalhador", "funcao":"operador"}), "Cadastre um trabalhador ativo")
-
+        self.assertEqual(self.client.post(url, {**data, "funcao":"atendido"}).status_code, 302)
+        self.assertContains(self.client.post(url, {**data, "funcao":"dirigente", "tipo":"trabalhador"}), "Cadastre um trabalhador ativo")
+        self.assertContains(self.client.post(url, data), "Esta pessoa já possui uma participação aberta")
+        self.assertEqual(self.outra.participacoes.filter(grupo=self.grupo2).count(), 2)
+        response = self.client.get(url)
+        self.assertNotIn("tipo", response.context["form"].fields)
+        self.assertNotIn("tipo_legado", response.context["form"].fields)
+        
     def test_registro_legado_sem_socio_pode_ser_encerrado(self):
         p = Participacao(instituicao=self.ceal, pessoa=self.outra, grupo=self.grupo2,
-                         tipo="trabalhador", funcao="operador", entrada=date(2026, 1, 1))
+                         funcao="operador", entrada=date(2026, 1, 1))
         Participacao.objects.bulk_create([p])  # simula registro preexistente da v0.3
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse("module_list", args=["participacoes"])), "Regularizar vínculo")
@@ -492,9 +489,9 @@ class POCTests(TestCase):
             "ingresso":"2026-01-01", "modalidade_contribuicao":"MENSAL", "ativo":"on"})
         self.assertContains(r, "Reative o cadastro da pessoa")
         self.assertFalse(Socio.objects.filter(pessoa=p).exists())
-        for tipo, funcao in [("ide","atendido"), ("estudante","estudante"), ("trabalhador","operador")]:
+        for funcao in ["atendido", "estudante", "operador"]:
             r = self.client.post(reverse("module_add", args=["participacoes"]), {"pessoa":p.pk,
-                "grupo":self.grupo.pk, "tipo":tipo, "funcao":funcao, "entrada":"2026-01-01"})
+                "grupo":self.grupo.pk, "funcao":funcao, "entrada":"2026-01-01"})
             self.assertContains(r, "Reative o cadastro da pessoa")
         self.assertFalse(p.participacoes.exists())
 
@@ -691,3 +688,40 @@ class POCTests(TestCase):
         self.assertNotIn("<script>", result)
         self.assertNotIn('href="javascript:', result)
         self.assertIn("&lt;script&gt;", result)
+
+    def test_desligamento_preserva_participacao_como_atendido(self):
+        for g in (self.grupo, self.grupo2):
+            g.ativo = False
+            g.responsavel = None
+            g.save()
+        p = self.pessoa.participacoes.get(funcao="operador")
+        p.saida = date(2026, 12, 18)
+        p.save()
+        self.trabalhador.ativo = False
+        self.trabalhador.save()
+        self.part.refresh_from_db()
+        self.assertIsNone(self.part.saida)
+        self.assertFalse(self.part.pendente_regularizacao)
+        self.part.full_clean()
+        self.assertTrue(self.pessoa.socio.ativo)
+
+    def test_participacao_duplicada_mensagem_e_reingresso(self):
+        self.client.force_login(self.admin)
+        url = reverse("module_add", args=["participacoes"])
+        dados = {"pessoa":self.pessoa.pk, "grupo":self.grupo.pk,
+                 "funcao":"atendido", "entrada":"2026-12-18"}
+        self.assertContains(self.client.post(url, dados), "Esta pessoa já possui uma participação aberta")
+        self.assertNotContains(self.client.post(url, dados), "participacao_aberta_unica")
+        self.part.saida = date(2026, 12, 17)
+        self.part.save()
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        self.assertEqual(self.pessoa.participacoes.filter(grupo=self.grupo, funcao="atendido").count(), 2)
+        self.assertEqual(self.pessoa.participacoes.filter(grupo=self.grupo, funcao="atendido", saida__isnull=True).count(), 1)
+
+    def test_participacao_sem_tipo_na_interface(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("module_list", args=["participacoes"]))
+        self.assertNotContains(response, 'name="tipo"')
+        self.assertNotContains(response, "<th scope=\"col\">Tipo</th>")
+        self.assertNotContains(self.client.get(reverse("module_detail", args=["grupos", self.grupo.pk])), "<th>Tipo</th>")
+        self.assertNotContains(self.client.get(reverse("module_detail", args=["participacoes", self.part.pk])), "<dt>Tipo</dt>")

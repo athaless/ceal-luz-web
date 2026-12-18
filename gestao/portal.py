@@ -44,8 +44,8 @@ MODULOS = {
          ("modalidade", "Modalidade"), ("responsavel", "Dirigente"), ("ativo", "Situação")),
         ("nome", "atividade__nome", "atividade__codigo", "responsavel__socio__pessoa__nome"), ("atividade", "responsavel__socio__pessoa"), (Atividade, Trabalhador)),
     "participacoes": Modulo(Participacao, "Participações", "Participação", "link",
-        ("pessoa", "grupo", "tipo", "funcao", "entrada", "saida"),
-        (("pessoa", "Pessoa"), ("grupo", "Grupo"), ("tipo", "Tipo"), ("funcao", "Função"),
+        ("pessoa", "grupo", "funcao", "entrada", "saida"),
+        (("pessoa", "Pessoa"), ("grupo", "Grupo"), ("funcao", "Função"),
          ("entrada", "Entrada"), ("saida", "Saída")),
         ("pessoa__nome", "grupo__nome"), ("pessoa", "grupo"), (Pessoa, Grupo)),
 }

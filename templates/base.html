@@ -19,7 +19,7 @@
     <a class="nav-link" href="{% url 'admin:gestao_instituicao_changelist' %}"><span class="nav-icon">▦</span>Instituições</a><a class="nav-link" href="{% url 'admin:gestao_instituicaomodulo_changelist' %}"><span class="nav-icon">▤</span>Módulos por instituição</a><a class="nav-link" href="{% url 'admin:gestao_plano_changelist' %}"><span class="nav-icon">≡</span>Planos</a><a class="nav-link" href="{% url 'admin:index' %}"><span class="nav-icon">↗</span>Administração técnica</a>{% endif %}
     <div class="nav-label">SUPORTE</div><a class="nav-link {% if request.resolver_match.url_name == 'help_index' or request.resolver_match.url_name == 'help_topic' %}current{% endif %}" href="{% url 'help_index' %}"><span class="nav-icon">?</span>Central de Ajuda</a>
   </nav>
-  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.4.2 · Dados fictícios</small></div>
+  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.4.3 · Dados fictícios</small></div>
 </aside>
 <div class="workspace">
   <header class="topbar"><div class="tenant-picker">{% if instituicoes_disponiveis %}<form method="post" action="{% url 'selecionar_instituicao' %}">{% csrf_token %}<label for="instituicao">Instituição</label><select id="instituicao" name="instituicao"><option value="" disabled {% if not instituicao_atual %}selected{% endif %}>Selecione a casa</option>{% for inst in instituicoes_disponiveis %}<option value="{{ inst.pk }}" {% if inst.pk == instituicao_atual.pk %}selected{% endif %}>{{ inst.nome }}</option>{% endfor %}</select><button class="button small" type="submit">Acessar</button></form>{% else %}<span class="top-context">Nenhuma instituição autorizada</span>{% endif %}</div><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_short_name|default:user.username }}</strong><small>{% if user.is_superuser %}Superadministrador{% else %}{{ perfil_atual|default:"Minha conta" }}{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="button outline small">Sair</button></form></div></header>
@@ -28,5 +28,5 @@
 {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
-{% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.4.2</footer></div>{% endif %}
+{% if user.is_authenticated %}<footer>CEAL / LUZ · POC v0.4.3</footer></div>{% endif %}
 </body></html>
