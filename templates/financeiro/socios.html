@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Contribuições{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Contribuições</h1><p>Compromissos dos sócios por vigência</p></div><a class="button outline" href="{% url 'help_topic' 'financeiro' %}">Ajuda</a></div>
+<section class="panel table-panel">
+<form class="filters" method="get"><div><label for="mes">Competência</label><input type="month" placeholder="AAAA-MM" id="mes" name="mes" value="{{ mes|date:'Y-m' }}" required></div><div class="search"><label for="q">Pesquisar sócio</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Nome ou matrícula"></div><div><label for="status">Situação</label><select id="status" name="status"><option value="">Todos</option><option value="active" {% if status == 'active' %}selected{% endif %}>Ativos</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inativos</option><option value="pending" {% if status == 'pending' %}selected{% endif %}>Sem compromisso válido</option></select></div><button class="button">Pesquisar</button></form>
+<div class="table-scroll"><table><thead><tr><th>Matrícula</th><th>Sócio</th><th>Modalidade atual</th><th>Valor mensal vigente</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+{% for s in page_obj %}<tr><td>{{ s.matricula }}</td><td><a class="primary-link" href="{% url 'financeiro_socio' s.pk %}">{{ s.pessoa.nome }}</a></td><td>{{ s.get_modalidade_contribuicao_display }}</td><td>{% if s.modalidade_contribuicao == 'ESPONTANEA' %}Sem cobrança{% elif s.modalidade_vigente == s.modalidade_contribuicao %}R$ {{ s.valor_vigente|floatformat:2 }}{% else %}<span class="status inactive">A definir</span>{% endif %}</td><td><span class="status {% if not s.ativo %}inactive{% endif %}">{{ s.ativo|yesno:"Ativo,Inativo" }}</span></td><td><a href="{% url 'financeiro_socio' s.pk %}">Ver financeiro →</a></td></tr>
+{% empty %}<tr><td colspan="6" class="empty">Nenhum sócio encontrado.</td></tr>{% endfor %}
+</tbody></table></div>{% include "financeiro/pagination.html" %}
+</section>
+{% endblock %}

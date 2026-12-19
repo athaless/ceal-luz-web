@@ -1,0 +1,1 @@
+<span class="status {% if m.vencida %}finance-overdue{% elif m.situacao == 'ABERTO' %}finance-open{% elif m.situacao == 'ABONADO' %}inactive{% endif %}">{% if m.vencida %}Vencida{% else %}{{ m.get_situacao_display }}{% endif %}</span>

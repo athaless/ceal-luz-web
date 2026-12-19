@@ -14,6 +14,7 @@ TOPICOS = {
     "atividades": ("Tipos de atividade", "Diferença entre atividade e grupo."),
     "grupos": ("Grupos de trabalho", "Horário, modalidade e dirigente."),
     "participacoes": ("Participações", "Trabalhadores, IDEs e estudantes."),
+    "financeiro": ("Financeiro", "Contribuições, mensalidades, recebimentos, isenções e doações."),
     "permissoes": ("Acessos, módulos e planos", "Perfis e disponibilidade por instituição."),
     "faq": ("Perguntas frequentes", "Soluções para dúvidas comuns."),
     "novidades": ("Novidades da versão", "Histórico de funcionalidades entregues."),

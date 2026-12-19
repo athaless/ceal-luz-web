@@ -1,6 +1,6 @@
 # Arquitetura do Sistema IVENA
 
-**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.4.6 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; os elementos financeiros continuam como arquitetura-alvo. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
+**Arquitetura-alvo revisada em 17/12/2026.** A versão executável v0.5.0 (Django 5.2 LTS, templates HTML, SQLite) inclui separação institucional, Sócio/Trabalhador e dirigente responsável; o módulo financeiro inicial inclui vigências, mensalidades, recebimentos e doações. Veja [implementação da v0.3](poc-v03.md) e [v0.4](poc-v04.md). A [v0.4.1](poc-v041.md) acrescenta configuração de módulos por instituição. As regras de negócio estão em [regras-negocio.md](regras-negocio.md).
 
 ## Decisão: multi-tenant
 
@@ -108,3 +108,14 @@ Na v0.4.5, Tipo de atividade usa select tradicional com queryset institucional; 
 IVENA é o nome comercial da plataforma. CEAL e Luz de Maria continuam como instituições
 distintas. A identidade é exibida por templates e arquivos estáticos, sem alteração do
 modelo de dados, das permissões ou das rotas. Veja [POC v0.4.6](poc-v046.md).
+
+
+### Financeiro — v0.5.0
+
+Modelos financeiros próprios, dependentes de Sócio e Instituição, serviços atômicos
+e interface restrita a Tesouraria/Administrador/superadministrador na instituição
+autorizada com módulo habilitado. A competência é mensal; registro de valores
+históricos e alocação única por mensalidade quitada integralmente. Doações separadas.
+A migration 0011 não modifica os cadastros existentes. Veja [POC v0.5.0](poc-v050.md)
+para decisões temporárias e limitações; relatórios avançados, correções financeiras,
+portal do sócio e produção são fases posteriores.

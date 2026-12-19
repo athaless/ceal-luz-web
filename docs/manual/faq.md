@@ -18,4 +18,4 @@ Confirme a instituição selecionada, o perfil e a habilitação dos módulos. D
 
 ## O financeiro já gera mensalidades?
 
-Não. Nesta versão as modalidades são apenas cadastrais. Cobranças e pagamentos chegarão posteriormente.
+Sim, desde a v0.5.0. Defina o compromisso por vigência no Financeiro e gere a competência desejada. Isentos têm registro de valor zero e espontâneos não recebem cobrança. O sistema registra recebimentos, mas não realiza cobrança bancária automática.

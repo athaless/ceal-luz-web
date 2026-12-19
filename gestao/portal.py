@@ -97,6 +97,15 @@ def tenant_context(request):
     return request._tenant_context
 
 
+def financeiro_habilitado(request):
+    institution, role, _ = tenant_context(request)
+    if not institution or role not in ("SUPER_ADMIN", "ADMIN", "TESOURARIA"):
+        return False
+    if not hasattr(request, "_enabled_features"):
+        request._enabled_features = modulos_habilitados(institution)
+    return "financeiro" in request._enabled_features
+
+
 def module_enabled(request, model):
     institution, role, _ = tenant_context(request)
     if not institution or not role:
@@ -150,6 +159,7 @@ def module_navigation(request):
     institution, role, available = tenant_context(request)
     current = request.resolver_match.kwargs.get("slug") if request.resolver_match else None
     return {"instituicao_atual": institution, "perfil_atual": role, "instituicoes_disponiveis": available,
+            "financeiro_nav": financeiro_habilitado(request),
             "portal_nav": [
         {"slug": slug, "title": mod.title, "icon": mod.icon,
          "url": reverse("module_list", args=[slug]), "active": slug == current}

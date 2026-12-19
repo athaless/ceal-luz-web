@@ -1,5 +1,11 @@
 # Novidades da versão
 
+## v0.5.0
+
+- Financeiro: compromissos por vigência, mensalidades por competência, recebimentos integrais de uma ou várias mensalidades, abonos e doações.
+- Visão financeira e histórico por sócio, com isolamento por instituição e perfil Tesouraria/Administrador.
+- A atualização requer migration 0011; os cadastros existentes são preservados e nenhum valor financeiro é inventado.
+
 ## v0.4.6
 
 - O sistema passa a se chamar IVENA — Gestão de instituições e comunidades.
