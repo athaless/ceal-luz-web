@@ -5,8 +5,8 @@ from django.urls import path
 from gestao import views, help as help_views
 from gestao.autocomplete import autocomplete_lookup
 
-admin.site.site_header = "CEAL / LUZ — Administração"
-admin.site.site_title = "CEAL / LUZ"
+admin.site.site_header = "IVENA — Administração"
+admin.site.site_title = "IVENA"
 admin.site.index_title = "Gestão do sistema"
 
 urlpatterns = [

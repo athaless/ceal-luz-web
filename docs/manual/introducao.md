@@ -1,5 +1,7 @@
 # Primeiros passos
 
+Bem-vindo à IVENA (i-VÊ-na) — Gestão de instituições e comunidades. CEAL e Luz de Maria são instituições atendidas pela plataforma. O nome do produto não altera sua conta nem os dados de cada instituição.
+
 1. Entre com seu usuário e senha.
 2. Selecione a instituição na barra superior e clique em **Acessar**.
 3. Consulte os indicadores e use o menu lateral para abrir os cadastros autorizados.
