@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Visão financeira{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Visão financeira</h1><p>{{ instituicao_atual.nome }}</p></div><div class="action-row"><a class="button outline" href="{% url 'help_topic' 'financeiro' %}">Ajuda</a><a class="button" href="{% url 'financeiro_gerar' %}?mes={{ mes|date:'Y-m' }}">Gerar mensalidades</a></div></div>
+<section class="panel table-panel"><form class="filters" method="get"><div><label for="mes">Competência / mês de referência</label><input type="month" placeholder="AAAA-MM" id="mes" name="mes" value="{{ mes|date:'Y-m' }}" required></div><button class="button outline">Consultar</button></form></section>
+{% if pendentes %}<div class="notice"><strong>{{ pendentes }} sócio{{ pendentes|pluralize }} sem compromisso válido para esta competência.</strong> <a href="{% url 'financeiro_socios' %}?status=pending&amp;mes={{ mes|date:'Y-m' }}">Revisar contribuições</a></div>{% endif %}
+<h2 class="finance-heading">Mensalidades de {{ mes|date:"m/Y" }}</h2>
+<div class="finance-metrics">
+<div class="metric"><span>Valor original gerado</span><strong>R$ {{ previsto|floatformat:2 }}</strong><small class="muted">Inclui valores abonados</small></div>
+<a class="metric" href="{% url 'financeiro_mensalidades' %}?mes={{ mes|date:'Y-m' }}&amp;status=PAGO"><span>Quitado</span><strong>R$ {{ quitado|floatformat:2 }}</strong><small class="muted">{{ pagos }} mensalidade{{ pagos|pluralize }}</small></a>
+<a class="metric" href="{% url 'financeiro_mensalidades' %}?mes={{ mes|date:'Y-m' }}&amp;status=ABERTO"><span>Em aberto</span><strong>R$ {{ aberto|floatformat:2 }}</strong><small class="muted">{{ abertos }} em aberto · {{ vencidos }} vencida{{ vencidos|pluralize }}</small></a>
+<a class="metric" href="{% url 'financeiro_mensalidades' %}?mes={{ mes|date:'Y-m' }}&amp;status=ABONADO"><span>Abonado</span><strong>R$ {{ abonado|floatformat:2 }}</strong><small class="muted">{{ abonados }} mensalidade{{ abonados|pluralize }}</small></a>
+<a class="metric" href="{% url 'financeiro_mensalidades' %}?mes={{ mes|date:'Y-m' }}&amp;status=ISENTO"><span>Isentos</span><strong>{{ isentos }}</strong><small class="muted">Sem obrigação de pagamento</small></a>
+</div>
+<h2 class="finance-heading">Entradas registradas no mês</h2>
+<div class="finance-metrics finance-two">
+<a class="metric" href="{% url 'financeiro_recebimentos' %}?mes={{ mes|date:'Y-m' }}"><span>Recebimentos de mensalidades</span><strong>R$ {{ recebido|floatformat:2 }}</strong><small class="muted">Por data efetiva de recebimento</small></a>
+<a class="metric" href="{% url 'financeiro_doacoes' %}?mes={{ mes|date:'Y-m' }}"><span>Doações</span><strong>R$ {{ doado|floatformat:2 }}</strong><small class="muted">Contribuições espontâneas</small></a>
+</div>
+<section class="panel"><div class="panel-heading"><h2>Contribuições</h2><a href="{% url 'financeiro_socios' %}">Consultar sócios →</a></div><p>{{ socios_ativos }} sócio{{ socios_ativos|pluralize }} atualmente ativo{{ socios_ativos|pluralize }} com ingresso até o mês selecionado.</p><p class="muted">Valores de competência e entradas efetivas são controles diferentes: mensalidades atrasadas ou antecipadas podem ser pagas em outro mês.</p></section>
+{% endblock %}

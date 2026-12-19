@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Central de Ajuda{% endblock %}
 {% block content %}
-<div class="page-heading"><div><h1>Central de Ajuda</h1><p>Manual do usuário · POC v0.4.6</p></div></div>
+<div class="page-heading"><div><h1>Central de Ajuda</h1><p>Manual do usuário · POC v0.5.0</p></div></div>
 <section class="panel">
 <form method="get" class="filters"><div class="search"><label for="help-search">Pesquisar no manual</label><input id="help-search" name="q" type="search" value="{{ q }}" placeholder="Ex.: matrícula, dirigente, sócio"></div><button class="button" type="submit">Pesquisar</button>{% if q %}<a class="button outline" href="{% url 'help_index' %}">Limpar</a>{% endif %}</form>
 <div class="help-grid">{% for topic in topics %}<a class="group-card" href="{% url 'help_topic' topic.slug %}"><strong>{{ topic.title }}</strong><span class="muted">{{ topic.description }}</span></a>{% empty %}<p class="empty">Nenhum tópico encontrado.</p>{% endfor %}</div>

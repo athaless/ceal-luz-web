@@ -439,3 +439,7 @@ class EventoCadastro(models.Model):
 
     class Meta:
         ordering = ["-data"]
+
+
+# Financeiro: registros próprios, sem modificar o esquema dos cadastros anteriores.
+from .financeiro_models import CompromissoContribuicao, Mensalidade, Pagamento, AlocacaoPagamento, Doacao  # noqa: E402,F401

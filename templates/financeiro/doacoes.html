@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Doações{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Doações</h1><p>Contribuições espontâneas · R$ {{ total|floatformat:2 }}</p></div><a class="button" href="{% url 'financeiro_doacao' %}">+ Registrar doação</a></div>
+<section class="panel table-panel"><form class="filters" method="get"><div><label for="mes">Mês de recebimento</label><input type="month" placeholder="AAAA-MM" name="mes" id="mes" value="{{ mes|date:'Y-m' }}" required></div><div class="search"><label for="q">Pesquisar doador</label><input id="q" name="q" type="search" value="{{ q }}"></div><button class="button">Consultar</button></form>
+<div class="table-scroll"><table><thead><tr><th>Registro</th><th>Data</th><th>Doador</th><th>Valor</th><th>Forma</th><th>Observação</th><th>Registrado por</th></tr></thead><tbody>{% for d in page_obj %}<tr><td>#{{ d.pk }}</td><td>{{ d.data|date:"d/m/Y" }}</td><td>{{ d.doador|default:"Não identificado" }}</td><td>R$ {{ d.valor|floatformat:2 }}</td><td>{{ d.get_forma_display }}</td><td>{{ d.observacao|default:"—" }}</td><td>{{ d.criado_por|default:"—" }}</td></tr>{% empty %}<tr><td colspan="7" class="empty">Nenhuma doação no período.</td></tr>{% endfor %}</tbody></table></div>{% include "financeiro/pagination.html" %}</section>
+{% endblock %}

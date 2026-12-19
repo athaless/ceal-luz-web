@@ -511,13 +511,13 @@ class POCTests(TestCase):
 
     def test_modulos_piloto_preservam_funcionalidades_e_futuros_fechados(self):
         for i in (self.ceal,self.luz):
-            self.assertEqual(modulos_habilitados(i), {"pessoas","associados","grupos","participacoes"})
+            self.assertEqual(modulos_habilitados(i), {"pessoas","associados","grupos","participacoes","financeiro"})
         self.assertEqual(self.ceal.plano.codigo, "piloto")
         novo = Instituicao.objects.create(codigo="teste-novo",nome="Nova casa")
         self.assertEqual(modulos_habilitados(novo), {"pessoas"})
-        futuro = Modulo.objects.get(codigo="financeiro")
+        futuro = Modulo.objects.get(codigo="biblioteca")
         InstituicaoModulo.objects.create(instituicao=self.ceal, modulo=futuro, habilitado=True)
-        self.assertNotIn("financeiro", modulos_habilitados(self.ceal))
+        self.assertNotIn("biblioteca", modulos_habilitados(self.ceal))
 
     def test_modulo_desligado_bloqueia_urls_e_preserva_dados(self):
         modulo = Modulo.objects.get(codigo="participacoes")
@@ -558,7 +558,7 @@ class POCTests(TestCase):
         with self.assertRaises(ValidationError):
             InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="pessoas"),habilitado=False)
         flag.delete()
-        self.assertEqual(modulos_habilitados(self.ceal), {"pessoas","associados","grupos","participacoes"})
+        self.assertEqual(modulos_habilitados(self.ceal), {"pessoas","associados","grupos","participacoes","financeiro"})
 
     def test_perfil_e_modulo_sao_controles_independentes(self):
         self.client.force_login(self.comum)
@@ -584,7 +584,7 @@ class POCTests(TestCase):
         self.assertEqual(modulos_habilitados(self.ceal),{"pessoas","associados"})
         InstituicaoModulo.objects.create(instituicao=self.ceal,modulo=Modulo.objects.get(codigo="grupos"),habilitado=True)
         self.assertEqual(modulos_habilitados(self.ceal),{"pessoas","associados","grupos"})
-        self.assertEqual(modulos_habilitados(self.luz),{"pessoas","associados","grupos","participacoes"})
+        self.assertEqual(modulos_habilitados(self.luz),{"pessoas","associados","grupos","participacoes","financeiro"})
         AcessoInstitucional.objects.create(usuario=self.admin,instituicao=self.luz,perfil="ADMIN")
         self.client.force_login(self.admin)
         select=reverse("selecionar_instituicao")
@@ -873,7 +873,7 @@ class IdentidadeIvenaTests(TestCase):
         self.client.force_login(user)
         response = self.client.get(reverse("home"))
         self.assertContains(response, "IVENA")
-        self.assertContains(response, "POC v0.4.6")
+        self.assertContains(response, "POC v0.5.0")
         self.assertContains(response, "<small>by Aless</small>", html=True)
         self.assertContains(response, "gestao/ivena-mark.png")
         for codigo in ("ceal", "luz"):

@@ -120,3 +120,16 @@ Não implementar presença, cadastro obrigatório de IDEs/estudantes, biblioteca
 - RN-SEL-003 — Busca por matrícula só é oferecida em campos/perfis com acesso autorizado à informação.
 
 - RN-SEL-004 — Listas de referência de baixo volume, como Tipo de atividade, usam seleção tradicional; sempre restritas à instituição e validadas no backend.
+
+
+## Financeiro — decisões executáveis v0.5.0
+
+- RN-FIN-001 — Vigência registrada por competência, imutável e posterior às vigências e títulos existentes. Valor mensal positivo ou isenção zero; vencimento entre dias 1 e 28.
+- RN-FIN-002 — Geração manual idempotente por sócio/competência, apenas para sócios atualmente ativos ingressados até o mês e com compromisso compatível com a modalidade atual. Espontâneos não recebem cobranças. Ausência de vigência compatível não cria valores. Mês de ingresso integral; histórico de inatividade não é reconstruído nesta POC.
+- RN-FIN-003 — Recebimento integral pode quitar vários títulos do mesmo sócio; valor calculado no servidor e alocações únicas. Não permitir pagamento de títulos isentos, abonados ou já pagos. Data de recebimento não futura.
+- RN-FIN-004 — Abono integral exige motivo, preserva valor original e não registra recebimento.
+- RN-FIN-005 — Doação é lançamento espontâneo separado, com identificação opcional, jamais usada para quitar título automaticamente.
+- RN-FIN-006 — Sem exclusão ou edição financeira por usuários. Estornos, pagamentos parciais, recibos e conciliação são decisões futuras; não usar com dados reais até revisão operacional.
+- RN-FIN-007 — Financeiro disponível apenas para Tesouraria, Administrador e superadministrador na instituição autorizada e com módulo habilitado. Totais por competência e por data do recebimento são distintos.
+
+Consulte [POC v0.5.0](poc-v050.md) para limites e homologação; as regras de arquitetura-alvo acima continuam orientando evoluções.

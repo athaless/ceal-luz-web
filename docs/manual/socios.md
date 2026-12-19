@@ -23,8 +23,8 @@ Uma eventual retificação excepcional dependerá de procedimento auditado futur
 | Modalidade | Significado |
 | --- | --- |
 | Mensal | Compromisso mensal |
-| Isento | Registro mensal sem valor devido (financeiro futuro) |
+| Isento | Registro mensal sem valor devido, após definir vigência zero |
 | Espontânea | Contribuições eventuais; sem mensalidade |
 | A definir | Modalidade ainda não estabelecida |
 
-O sistema ainda não gera cobranças. Não é possível inativar um sócio com trabalhador ativo. Inative primeiro o trabalhador, preservando o vínculo administrativo.
+Com o módulo Financeiro habilitado, Tesouraria e Administrador podem definir vigências e gerar mensalidades manualmente. Consulte o tópico Financeiro. Não é possível inativar um sócio com trabalhador ativo. Inative primeiro o trabalhador, preservando o vínculo administrativo.

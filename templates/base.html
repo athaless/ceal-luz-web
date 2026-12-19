@@ -4,7 +4,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Visão geral{% endblock %} | IVENA</title>
 <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="{% static 'gestao/ivena-favicon.ico' %}?v=046-2">
-<link rel="stylesheet" href="{% static 'gestao/portal.css' %}?v=046">
+<link rel="stylesheet" href="{% static 'gestao/portal.css' %}?v=050">
 {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'gestao/autocomplete.css' %}?v=044-2">{% endif %}
 </head>
 <body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
@@ -15,13 +15,19 @@
     <a class="nav-link {% if request.resolver_match.url_name == 'home' %}current{% endif %}" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><span class="nav-icon">⌂</span>Visão geral</a>
     {% if portal_nav %}<div class="nav-label">GESTÃO</div>{% endif %}
     {% for item in portal_nav %}<a class="nav-link {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>{% include "gestao/icon.html" with icon=item.icon %}{{ item.title }}</a>{% endfor %}
+    {% if financeiro_nav %}<div class="nav-label">FINANCEIRO</div>
+    <a class="nav-link {% if request.resolver_match.url_name == 'financeiro_dashboard' %}current{% endif %}" href="{% url 'financeiro_dashboard' %}"><span class="nav-icon">◈</span>Visão financeira</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'financeiro_socios' or request.resolver_match.url_name == 'financeiro_socio' or request.resolver_match.url_name == 'financeiro_compromisso' %}current{% endif %}" href="{% url 'financeiro_socios' %}"><span class="nav-icon">▤</span>Contribuições</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'financeiro_mensalidades' or request.resolver_match.url_name == 'financeiro_gerar' or request.resolver_match.url_name == 'financeiro_abono' %}current{% endif %}" href="{% url 'financeiro_mensalidades' %}"><span class="nav-icon">▦</span>Mensalidades</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'financeiro_recebimentos' or request.resolver_match.url_name == 'financeiro_pagamento' %}current{% endif %}" href="{% url 'financeiro_recebimentos' %}"><span class="nav-icon">＄</span>Recebimentos</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'financeiro_doacoes' or request.resolver_match.url_name == 'financeiro_doacao' %}current{% endif %}" href="{% url 'financeiro_doacoes' %}"><span class="nav-icon">♡</span>Doações</a>{% endif %}
     {% if user.is_superuser %}<div class="nav-label">ADMINISTRAÇÃO</div>
     <a class="nav-link" href="{% url 'admin:auth_user_changelist' %}"><span class="nav-icon">⚙</span>Usuários</a>
     <a class="nav-link" href="{% url 'admin:gestao_acessoinstitucional_changelist' %}"><span class="nav-icon">◇</span>Acessos institucionais</a>
     <a class="nav-link" href="{% url 'admin:gestao_instituicao_changelist' %}"><span class="nav-icon">▦</span>Instituições</a><a class="nav-link" href="{% url 'admin:gestao_instituicaomodulo_changelist' %}"><span class="nav-icon">▤</span>Módulos por instituição</a><a class="nav-link" href="{% url 'admin:gestao_plano_changelist' %}"><span class="nav-icon">≡</span>Planos</a><a class="nav-link" href="{% url 'admin:index' %}"><span class="nav-icon">↗</span>Administração técnica</a>{% endif %}
     <div class="nav-label">SUPORTE</div><a class="nav-link {% if request.resolver_match.url_name == 'help_index' or request.resolver_match.url_name == 'help_topic' %}current{% endif %}" href="{% url 'help_index' %}"><span class="nav-icon">?</span>Central de Ajuda</a>
   </nav>
-  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.4.6 · Dados fictícios</small></div>
+  <div class="sidebar-bottom"><span class="dot"></span> Ambiente de demonstração<br><small>POC v0.5.0 · Dados fictícios</small></div>
 </aside>
 <div class="workspace">
   <header class="topbar"><div class="tenant-picker">{% if instituicoes_disponiveis %}<form method="post" action="{% url 'selecionar_instituicao' %}">{% csrf_token %}<label for="instituicao">Instituição</label><select id="instituicao" name="instituicao"><option value="" disabled {% if not instituicao_atual %}selected{% endif %}>Selecione a casa</option>{% for inst in instituicoes_disponiveis %}<option value="{{ inst.pk }}" {% if inst.pk == instituicao_atual.pk %}selected{% endif %}>{{ inst.nome }}</option>{% endfor %}</select><button class="button small" type="submit">Acessar</button></form>{% else %}<span class="top-context">Nenhuma instituição autorizada</span>{% endif %}</div><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_short_name|default:user.username }}</strong><small>{% if user.is_superuser %}Superadministrador{% else %}{{ perfil_atual|default:"Minha conta" }}{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="button outline small">Sair</button></form></div></header>
@@ -30,5 +36,5 @@
 {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
-{% if user.is_authenticated %}<footer>IVENA · POC v0.4.6</footer></div>{% endif %}
+{% if user.is_authenticated %}<footer>IVENA · POC v0.5.0</footer></div>{% endif %}
 {% if user.is_authenticated %}<script src="{% static 'gestao/autocomplete.js' %}?v=044-2" defer></script>{% endif %}</body></html>

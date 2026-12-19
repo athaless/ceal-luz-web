@@ -1,6 +1,6 @@
 # IVENA — Gestão de instituições e comunidades
 
-**POC v0.4.6** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.5.0** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
 IVENA (i-VÊ-na) é o nome do produto antes chamado CEAL/LUZ. CEAL e Luz de Maria continuam sendo instituições independentes; o repositório permanece `athaless/ceal-luz-web`.
 
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
@@ -75,7 +75,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4.6 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.5.0 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -196,3 +196,19 @@ Refinamento do cadastro de grupos: Tipo de atividade utiliza seleção tradicion
 
 Nova identidade IVENA, sem migrations nem dependências novas. Atualize o código,
 reinicie o servidor e recarregue a página (Ctrl+F5). Veja [POC v0.4.6](docs/poc-v046.md).
+
+
+## Atualização para v0.5.0 — Financeiro
+
+Faça backup local do SQLite antes de migrar. A migration 0011 disponibiliza o
+Financeiro no plano Piloto, respeitando overrides e dependências; não cria valores
+ou cobranças automaticamente. O perfil Tesouraria pode registrar compromissos,
+gerar mensalidades e receber, abonar ou registrar doações somente na casa autorizada.
+Use dados fictícios. Veja [POC v0.5.0](docs/poc-v050.md) e [manual do Financeiro](docs/manual/financeiro.md).
+
+```powershell
+Copy-Item db.sqlite3 ("db-backup-v050-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".sqlite3")
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py runserver
+```
