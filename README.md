@@ -1,6 +1,8 @@
-# CEAL / LUZ — Sistema de gestão institucional
+# IVENA — Gestão de instituições e comunidades
 
-**POC v0.4.5** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+**POC v0.4.6** — Django 5.2 LTS, templates HTML e SQLite (Python 3.12 ou 3.13 recomendado).
+IVENA (i-VÊ-na) é o nome do produto antes chamado CEAL/LUZ. CEAL e Luz de Maria continuam sendo instituições independentes; o repositório permanece `athaless/ceal-luz-web`.
+
 A documentação de domínio permanece em [docs](docs/). A [arquitetura-alvo multi-tenant](docs/arquitetura.md) e as [regras de negócio revisadas](docs/regras-negocio.md) orientam as próximas entregas; a separação institucional já está implementada. A POC destina-se exclusivamente à demonstração local com dados fictícios.
 
 ## Executar no Windows (PowerShell)
@@ -35,7 +37,7 @@ A base SQLite, o ambiente virtual e segredos não devem ser versionados.
 2. Cadastrar uma Pessoa e criar seu vínculo administrativo de Sócio, modalidade Mensal ou Isento para trabalhadores.
 3. Cadastrar o Trabalhador vinculado ao Sócio. Cadastrar uma Atividade e um ou mais Grupos ativos com dirigente responsável.
 4. Registrar, quando desejado, a participação nominal como IDE/Atendido, Estudante/Estudante ou Trabalhador (inclusive Atendido ou Estudante).
-5. Pesquisar, filtrar, consultar, adicionar e alterar os cadastros pela interface própria do CEAL/LUZ.
+5. Pesquisar, filtrar, consultar, adicionar e alterar os cadastros pela interface própria da IVENA.
    Abra um Grupo de trabalho para consultar as participações abertas desse grupo.
 6. Encerrar um vínculo preenchendo a data de saída. O histórico permanece.
 7. Criar um usuário comum no Admin, conceder Acesso institucional e vinculá-lo a uma Pessoa da mesma casa (campo Conta de acesso);
@@ -73,7 +75,7 @@ ainda não são limitados a grupos de trabalho específicos. O acesso é validad
 
 ## Limitações e próximo passo
 
-A POC v0.4.5 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
+A POC v0.4.6 oferece interface própria, com menu lateral, dashboard e cadastros de Pessoas,
 Sócios, Trabalhadores, Atividades, Grupos e Participações. A administração técnica de usuários e perfis
 continua no Django Admin, reservado ao superusuário técnico. Os cadastros de domínio ficam exclusivamente no portal.
 Ainda não há compromissos com valor e vigência, mensalidades, doações, biblioteca, presença, autoinscrição, recuperação de senha por e-mail,
@@ -189,3 +191,8 @@ Os campos de seleção pesquisáveis exigem JavaScript. Veja [POC v0.4.4](docs/p
 ## Atualização para v0.4.5
 
 Refinamento do cadastro de grupos: Tipo de atividade utiliza seleção tradicional. Sem migrations ou dependências novas.
+
+## Atualização para v0.4.6
+
+Nova identidade IVENA, sem migrations nem dependências novas. Atualize o código,
+reinicie o servidor e recarregue a página (Ctrl+F5). Veja [POC v0.4.6](docs/poc-v046.md).

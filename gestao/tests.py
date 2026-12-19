@@ -851,3 +851,28 @@ class POCTests(TestCase):
         self.assertFalse(Grupo.objects.filter(nome="Grupo fictício").exists())
         self.assertEqual(self.client.post(url, {**dados, "atividade":self.atividade.pk}).status_code, 302)
         self.assertEqual(Grupo.objects.get(nome="Grupo fictício").atividade_id, self.atividade.pk)
+
+
+class IdentidadeIvenaTests(TestCase):
+    def test_login_exibe_marca_e_formulario(self):
+        from django.contrib.staticfiles import finders
+
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, "Entrar | IVENA")
+        self.assertContains(response, "Gestão de instituições e comunidades")
+        self.assertContains(response, "gestao/ivena-logo.png")
+        self.assertContains(response, 'name="username"')
+        self.assertContains(response, 'name="password"')
+        self.assertIsNotNone(finders.find("gestao/ivena-logo.png"))
+        self.assertIsNotNone(finders.find("gestao/ivena-mark.png"))
+
+    def test_marca_nao_substitui_instituicoes(self):
+        user = get_user_model().objects.create_superuser("marca-teste")
+        self.client.force_login(user)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "IVENA")
+        self.assertContains(response, "POC v0.4.6")
+        for codigo in ("ceal", "luz"):
+            instituicao = Instituicao.objects.get(codigo=codigo)
+            self.assertContains(response, instituicao.nome)
+        self.assertContains(self.client.get(reverse("admin:index")), "IVENA — Administração")
