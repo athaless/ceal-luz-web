@@ -10,7 +10,7 @@
 <body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
 {% if user.is_authenticated %}
 <aside class="sidebar">
-  <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'gestao/ivena-mark.png' %}" alt="" width="44" height="44"><span><strong>IVENA</strong><small>Gestão de instituições e comunidades</small></span></a>
+  <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'gestao/ivena-mark.png' %}" alt="" width="44" height="44"><span><strong>IVENA</strong><small>Gestão institucional</small></span></a>
   <nav aria-label="Navegação principal">
     <a class="nav-link {% if request.resolver_match.url_name == 'home' %}current{% endif %}" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><span class="nav-icon">⌂</span>Visão geral</a>
     {% if portal_nav %}<div class="nav-label">GESTÃO</div>{% endif %}
