@@ -3,14 +3,14 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Visão geral{% endblock %} | IVENA</title>
-<link rel="icon" type="image/png" href="{% static 'gestao/ivena-mark.png' %}">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="{% static 'gestao/ivena-favicon.ico' %}?v=046-2">
 <link rel="stylesheet" href="{% static 'gestao/portal.css' %}?v=046">
 {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'gestao/autocomplete.css' %}?v=044-2">{% endif %}
 </head>
 <body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
 {% if user.is_authenticated %}
 <aside class="sidebar">
-  <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'gestao/ivena-mark.png' %}" alt="" width="44" height="44"><span><strong>IVENA</strong><small>Gestão institucional</small></span></a>
+  <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'gestao/ivena-mark.png' %}" alt="" width="44" height="44"><span><strong>IVENA</strong><small>by Aless</small></span></a>
   <nav aria-label="Navegação principal">
     <a class="nav-link {% if request.resolver_match.url_name == 'home' %}current{% endif %}" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><span class="nav-icon">⌂</span>Visão geral</a>
     {% if portal_nav %}<div class="nav-label">GESTÃO</div>{% endif %}

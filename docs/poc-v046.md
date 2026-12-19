@@ -2,7 +2,8 @@
 
 - Nome do produto: **IVENA** (i-VÊ-na).
 - Assinatura: **Gestão de instituições e comunidades**.
-- Login, menu lateral, títulos, favicon, rodapé, administração técnica e manual atualizados.
+- Login, menu lateral, títulos, favicon, rodapé, administração técnica e manual atualizados. O menu exibe IVENA e `by Aless`; o login mantém a assinatura completa.
+- Favicon dedicado em ICO (16, 32 e 48 px), com a versão branca e turquesa em fundo petróleo da referência visual.
 - Marca extraída da arte de referência aprovada, em PNG local; proporções preservadas. Pode ser substituída por um arquivo oficial posteriormente.
 - A paleta do portal passa a usar petróleo e verde-turquesa. O Django Admin conserva seu tema nativo.
 - Não há mudança nas entidades, instituições, permissões, URLs, dependências, migrations ou repositório. Não renomear registros institucionais em razão da nova marca.

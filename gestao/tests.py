@@ -861,10 +861,12 @@ class IdentidadeIvenaTests(TestCase):
         self.assertContains(response, "Entrar | IVENA")
         self.assertContains(response, "Gestão de instituições e comunidades")
         self.assertContains(response, "gestao/ivena-logo.png")
+        self.assertContains(response, "gestao/ivena-favicon.ico")
         self.assertContains(response, 'name="username"')
         self.assertContains(response, 'name="password"')
         self.assertIsNotNone(finders.find("gestao/ivena-logo.png"))
         self.assertIsNotNone(finders.find("gestao/ivena-mark.png"))
+        self.assertIsNotNone(finders.find("gestao/ivena-favicon.ico"))
 
     def test_marca_nao_substitui_instituicoes(self):
         user = get_user_model().objects.create_superuser("marca-teste")
@@ -872,6 +874,8 @@ class IdentidadeIvenaTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "IVENA")
         self.assertContains(response, "POC v0.4.6")
+        self.assertContains(response, "<small>by Aless</small>", html=True)
+        self.assertContains(response, "gestao/ivena-mark.png")
         for codigo in ("ceal", "luz"):
             instituicao = Instituicao.objects.get(codigo=codigo)
             self.assertContains(response, instituicao.nome)

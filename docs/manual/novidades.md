@@ -3,7 +3,7 @@
 ## v0.4.6
 
 - O sistema passa a se chamar IVENA — Gestão de instituições e comunidades.
-- Nova identidade visual no login, menu, rodapé e títulos da administração técnica.
+- Nova identidade visual no login, menu, rodapé e títulos da administração técnica. Menu com assinatura `by Aless` e favicon dedicado à aba do navegador.
 - Nenhuma alteração nos cadastros, contas, permissões ou banco de dados.
 
 ## v0.4.5
